@@ -1,0 +1,12 @@
+services:
+  - type: worker
+    name: yei-whatsapp-bot
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    disk:
+      name: yei-storage
+      mountPath: /app/storage
+      sizeGB: 1
