@@ -1,0 +1,11 @@
+# Dependencias
+node_modules/
+
+# Archivos del sistema y configuraciones locales
+.env
+.env.*
+!.env.example
+storage/
+database/auth_session/
+database/db.json
+*.log

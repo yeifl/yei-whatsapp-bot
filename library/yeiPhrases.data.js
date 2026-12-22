@@ -1,0 +1,43 @@
+// Chistes y piropos divertidos para !chiste y !piropo
+
+export const CHISTES = [
+  '— Oye, ¿cuál es tu plato favorito y por qué?\n— Pues el hondo, porque cabe más comida.',
+  '— Mamá, en el colegio me dicen distraído.\n— Juanito, tú vives en la casa de enfrente.',
+  '— Doctor, tengo un problema: nadie me hace caso.\n— ¡Que pase el siguiente!',
+  '— ¿Qué le dice un techo a otro?\n— Techo de menos.',
+  '— ¿Cómo se llama el campeón de buceo japonés?\n— Tokofondo.\n— ¿Y el subcampeón?\n— Kasitoko.',
+  '— ¿Qué hace una abeja en el gimnasio?\n— ¡Zumba!',
+  '— Oye, ¿me pasas el cargador?\n— No, tengo miedo de que te quedes sin batería… bueno, toma.',
+  '— ¿Por qué los pájaros no usan Facebook?\n— Porque ya tienen Twitter.',
+  '— ¿Qué le dijo el número 0 al número 8?\n— ¡Bonito cinturón!',
+  '— Cariño, tengo dos noticias, una buena y una mala.\n— Dime la buena.\n— ¡Dejé las drogas!\n— ¿Y la mala?\n— Que no sé dónde.',
+  '— ¿Cuál es el colmo de un programador?\n— Que su novia le diga: "Necesitamos espacio" y le regale un disco duro.',
+  '— ¿Por qué el libro de matemáticas estaba triste?\n— Porque tenía muchos problemas.',
+  '— ¿Qué le dice un jaguar a otro?\n— Jaguar you?',
+  '— Mesero, hay una mosca en mi sopa.\n— No se preocupe, no come mucho.',
+  '— Mi perro se llama Wi-Fi.\n— ¿Por qué?\n— Porque siempre busca conexión con la comida.',
+  '— ¿Cómo se despiden los químicos?\n— Ácido un placer.',
+  '— ¿Qué hace un pez?\n— Nada.',
+  '— ¿Sabes por qué no se puede discutir con un DJ?\n— Porque siempre cambia de tema.',
+  '— Le dije a mi Wi-Fi que se porte bien, y me respondió con "Sin conexión".',
+  '— ¿Qué le dice una iguana a su hermana gemela?\n— Somos iguanitas.',
+];
+
+export const PIROPOS = [
+  '¿Tienes Wi-Fi? Porque siento una conexión súper fuerte contigo.',
+  'No soy fotógrafo, pero definitivamente nos veo juntos en el futuro.',
+  '¿Te dolió cuando te caíste del cielo? Porque iluminas todo el chat.',
+  'Si fueras una canción, te pondría en repetir todo el día.',
+  'Oye, ¿puedes dejar de ser tan increíble? Me estás dejando sin palabras.',
+  'Si fueras código, no tendrías ni un solo error.',
+  'Dicen que el café quita el sueño, pero tus mensajes me lo quitan más.',
+  '¿Tu nombre es Google? Porque tienes todo lo que estoy buscando.',
+  'Si la belleza diera XP, tú ya serías nivel 999.',
+  'Eres como el cargador al 100%: me das toda la energía.',
+  'Si fueras sticker, te guardaría en favoritos al instante.',
+  '¿Tienes mapa? Porque me perdí completamente en tu sonrisa.',
+  'No sé si eres magia, pero siempre mejoras el humor del grupo.',
+  'Me gustas más que dormir 5 minutos más por la mañana.',
+  'Oye, con permiso, pero te acabas de robar el protagonismo del grupo.',
+  'Si fueras meme, seguro serías de los que nunca pasan de moda.',
+];
