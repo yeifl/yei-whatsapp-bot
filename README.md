@@ -51,13 +51,9 @@
 ```powershell
 git clone https://github.com/yeifl/yei-whatsapp-bot.git
 cd yei-whatsapp-bot
-Copy-Item .env.example .env
-notepad .env
 ```
 
    Si no tienes Git, descarga el ZIP desde GitHub, descomprímelo y abre PowerShell dentro de esa carpeta.
-   Si usas el ZIP, crea el archivo local con `Copy-Item .env.example .env` y edítalo con `notepad .env`.
-
 3. Instala dependencias, valida los plugins e inicia el bot:
 
    ```powershell
@@ -88,8 +84,6 @@ Clona el repositorio e inicia el bot:
 ```bash
 git clone https://github.com/yeifl/yei-whatsapp-bot.git
 cd yei-whatsapp-bot
-cp .env.example .env
-nano .env
 npm install
 npm run check
 npm start
@@ -107,11 +101,9 @@ También puedes hacer doble clic en `start.bat`. En el primer inicio instala las
 
 ```bash
 pkg update -y && pkg upgrade -y
-pkg install -y git nodejs-lts ffmpeg tmux nano
+pkg install -y git nodejs-lts ffmpeg tmux
 git clone https://github.com/yeifl/yei-whatsapp-bot.git
 cd yei-whatsapp-bot
-cp .env.example .env
-nano .env
 npm install
 npm run check
 ```
@@ -138,7 +130,7 @@ iOS no es adecuado para mantener Node.js y FFmpeg ejecutándose en segundo plano
 
 ## 🔗 Vincular WhatsApp
 
-En el primer inicio, sigue las instrucciones de la consola y elige una de las opciones disponibles:
+En el primer inicio, el bot te pedirá el número del owner una sola vez y lo guardará en `storage/owner.json`. Después, sigue las instrucciones y elige una opción de vinculación:
 
 1. 📷 Conectar mediante código QR.
 2. 🔢 Conectar mediante código de 8 dígitos.
@@ -153,18 +145,14 @@ El proyecto incluye un [Dockerfile](./Dockerfile), configuración para [Railway]
 
 - **Railway:** despliega el repositorio y crea un volumen persistente montado en `/app/storage`. Sin ese volumen se puede perder la sesión al recrear el contenedor.
 - **Render:** usa el blueprint `render.yaml`. El disco persistente requiere un plan de Render que lo admita; móntalo en `/app/storage`.
-- En Railway/Render configura `OWNER_NUMBER` en las variables de entorno del servicio; no subas el archivo `.env`.
+- En Railway/Render configura `OWNER_NUMBER` en las variables de entorno del servicio; el primer inicio no tiene terminal para preguntar.
 - Después del despliegue, abre los logs y vincula WhatsApp con el QR o el código que solicite el bot.
 
 ## ⚙️ Configuración
 
-Edita `.env` (creado desde `.env.example`) para configurar el número del owner y las claves API opcionales. No publiques `.env`; Git lo ignora.
+En el primer inicio interactivo, el bot te pedirá el número del owner y lo guardará en `storage/owner.json`, que no se publica. No necesitas crear ni editar `.env` para usar el bot.
 
-```env
-OWNER_NUMBER=TU_NUMERO_CON_CODIGO_PAIS
-```
-
-Escribe el número real del dueño con código de país, solo dígitos y sin `+` ni espacios. Se incluye `package-lock.json` para instalar las mismas versiones de dependencias.
+Para cambiar el número guardado, detén el bot, elimina `storage/owner.json` y reinícialo. En Railway/Render o en otro entorno sin terminal interactiva, configura `OWNER_NUMBER` como variable del servicio. Las claves de API opcionales pueden ponerse en variables de entorno o en `.env`; usa `.env.example` como referencia y nunca publiques `.env`. Se incluye `package-lock.json` para instalar las mismas versiones de dependencias.
 
 ## 🧭 Comandos principales
 

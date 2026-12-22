@@ -1,12 +1,16 @@
-// ./index.js
-await import('./config.js')
-
 import path from 'path'
+import dotenv from 'dotenv'
+import { ensureOwnerNumber } from './core/library/ownerSetup.js'
 import { CoreI } from './core/index.js'
+
+dotenv.config()
+const ownerNumber = await ensureOwnerNumber(path.resolve('./storage'))
+await import('./config.js')
 
 const bot = new CoreI(null, {
     STORAGE: path.resolve('./storage'),
     CONFIG: path.resolve('./config.js'),
+    OWNER_NUMBER: ownerNumber,
     MODULEREGISTRY: [
         {
             folder: path.resolve('./plugins'),
