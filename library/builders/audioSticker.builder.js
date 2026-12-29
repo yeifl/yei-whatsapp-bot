@@ -197,13 +197,14 @@ export function normalizeOpusOgg(raw) {
 const toOpus = async (input, seconds) => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'as-audio-'))
     const inputPath = path.join(dir, 'input.media')
+    const limitSeconds = seconds > 0 ? Math.min(Number(seconds), 15) : 15
 
     try {
         await fs.writeFile(inputPath, input)
         const output = await runFFmpeg([
-            '-v', 'error', '-i', inputPath, '-vn', '-map_metadata', '-1',
-            ...(seconds > 0 ? ['-t', String(seconds)] : []),
-            '-c:a', 'libopus', '-b:a', '40k', '-application', 'audio', '-frame_duration', '120',
+            '-v', 'error', '-i', inputPath, '-map', '0:a:0', '-vn', '-map_metadata', '-1',
+            '-t', String(limitSeconds),
+            '-c:a', 'libopus', '-b:a', '32k', '-application', 'audio', '-frame_duration', '120',
             '-ar', '48000', '-ac', '1', '-f', 'ogg', 'pipe:1'
         ], Buffer.alloc(0))
         return normalizeOpusOgg(output)
@@ -296,8 +297,10 @@ export async function buildAudioSticker(sock, jid, data = {}) {
     const audioInput = await toBuffer(data.audio, 'audio')
     const isOgg = audioInput.subarray(0, 4).toString('ascii') === 'OggS'
     
-    const maxSeconds = Number(data.maxSeconds) > 0 ? Number(data.maxSeconds) : 0
-    const audioBuf = (isOgg && !maxSeconds) ? audioInput : await toOpus(audioInput, maxSeconds)
+    const maxSeconds = Number(data.maxSeconds) > 0 ? Math.min(Number(data.maxSeconds), 15) : 15
+    const audioBuf = (isOgg && oggOpusSeconds(audioInput) > 0 && oggOpusSeconds(audioInput) <= maxSeconds)
+        ? audioInput
+        : await toOpus(audioInput, maxSeconds)
     const audioMime = 'audio/ogg; codecs=opus'
 
     const stickerInput = await toBuffer(data.sticker, 'sticker')

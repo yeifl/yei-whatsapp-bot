@@ -123,14 +123,10 @@ export default {
             const autor = `@${userId.split('@')[0]}`
             const objetivo = `@${mentioned.split('@')[0]}`
             await sendRoleplayAction(m, sock, {
+                localCategory: 'handhold',
                 gifEndpoints: { waifu: 'handhold', otaku: 'love', nekos: 'kiss' },
                 caption: `💍 *¡QUE VIVAN LOS NOVIOS!* ${autor} se casó con ${objetivo} 🎉🥂\n✨ _Matrimonio registrado en sus perfiles (!perfil)._`,
                 mentions: [userId, mentioned],
-                fallbackLabel: 'BODA ANIME',
-                fallbackTitle: 'CASARSE',
-                fallbackRecipient: `${m.sender.name || 'Usuario'} + ${(await getYeiUser(mentioned)).name || 'Pareja'}`,
-                fallbackBody: '💍 ¡Que vivan los novios! Matrimonio registrado en sus perfiles (!perfil).',
-                accent: '#f472b6',
             })
             await m.react('done')
             return
@@ -145,14 +141,10 @@ export default {
             const autor = `@${userId.split('@')[0]}`
             const objetivo = `@${formerPartner.split('@')[0]}`
             await sendRoleplayAction(m, sock, {
+                localCategory: 'cry',
                 gifEndpoints: { waifu: 'cry', otaku: 'cry', nekos: 'slap' },
                 caption: `💔 *DRAMA TOTAL:* ${autor} se divorció de ${objetivo} y firmó los papeles 📄😭\n📝 _Ahora ambos vuelven a estar solteros en !perfil._`,
                 mentions: [userId, formerPartner],
-                fallbackLabel: 'DRAMA TOTAL',
-                fallbackTitle: 'DIVORCIARSE',
-                fallbackRecipient: m.sender.name || 'Usuario',
-                fallbackBody: '💔 Ahora ambos vuelven a estar solteros en !perfil.',
-                accent: '#94a3b8',
             })
             await m.react('done')
             return

@@ -1,15 +1,51 @@
 import path from 'path'
 import { Canvas } from '@napi-rs/canvas'
 import { countTotalCommands, inspectPlugins } from '../../library/pluginInspector.js'
+import { getYeiProfile } from '../../library/yeiProfile.js'
 
 const SECTION_GROUPS = [
-    { title: 'General', categories: ['main'] },
-    { title: 'Diversión y juegos', categories: ['fun', 'funny'] },
-    { title: 'Grupos', categories: ['grupo', 'group', 'adm'] },
-    { title: 'Herramientas', categories: ['herramientas', 'tools'] },
-    { title: 'Descargas', categories: ['downloader', 'download'] },
-    { title: 'Owner', categories: ['owner'] },
+    { id: 'general', emoji: '🌟', title: 'General', aliases: ['general', 'main', 'basicos', 'inicio'], categories: ['main'] },
+    { id: 'fun', emoji: '🎮', title: 'Diversión y Juegos', aliases: ['fun', 'juegos', 'diversion', 'funny'], categories: ['fun', 'funny'] },
+    { id: 'roleplay', emoji: '💞', title: 'Roleplay Anime', aliases: ['roleplay', 'rp', 'anime', 'acciones'], pluginFiles: ['yei-roleplay.plugin.js'] },
+    { id: 'economia', emoji: '🪙', title: 'Economía y Perfil', aliases: ['economia', 'eco', 'perfil', 'tienda'], pluginFiles: ['yei-economy.plugin.js'] },
+    { id: 'grupos', emoji: '👥', title: 'Grupos', aliases: ['grupo', 'grupos', 'group', 'adm', 'admin'], categories: ['grupo', 'group', 'adm'] },
+    { id: 'herramientas', emoji: '🧰', title: 'Herramientas y Stickers', aliases: ['herramientas', 'tools', 'sticker', 'stickers'], categories: ['herramientas', 'tools'] },
+    { id: 'descargas', emoji: '📥', title: 'Descargas', aliases: ['descargas', 'descarga', 'downloader', 'download', 'dl'], categories: ['downloader', 'download'] },
+    { id: 'owner', emoji: '🛡️', title: 'Owner / Admin Bot', aliases: ['owner', 'creador', 'dueño', 'dueno', 'root'], categories: ['owner'] },
 ]
+
+const COMMAND_EMOJIS = {
+    menu: '📜', help: '📜', ayuda: '📜', comandos: '📜', guia: '📖', ping: '⚡', info: '📊', script: '💻', creador: '👑',
+    subbot: '🤖', set: '⚙️', bienvenida: '👋', antilink: '🚫', reportar: '📨', invite: '🔗',
+    perfil: '🪪', daily: '🎁', apostar: '🎲', robar: '🥷', tienda: '🛒', comprar: '💎', casarse: '💍', divorciarse: '💔',
+    '8ball': '🎱', verdad: '🟢', reto: '🔥', vdr: '🎲', vdhot: '💗', ship: '💘', gay: '🌈', chiste: '😂', piropo: '✨', doxeo: '🕵️',
+    ruleta: '🎰', ppt: '✊', trivia: '🧠', adivina: '🔢', top: '🏆',
+    beso: '😘', abrazo: '🤗', abrazar: '🫂', cachetada: '✋', apapachar: '🥹', acariciar: '🥰',
+    golpear: '👊', pegar: '🤕', patear: '🦵', morder: '😈', saludar: '👋', bailar: '💃', bailelento: '🕺',
+    dormir: '😴', llorar: '😭', enojar: '😡', reir: '🤣', salto: '🦘', correr: '🏃', cocinar: '👨‍🍳',
+    cantar: '🎤', coquetear: '😉', seducir: '😏', susurrar: '🤫',
+    s: '🎨', sticker: '🎨', wm: '🏷️', take: '🏷️', tspk: '📦', addtspk: '➕', deltspk: '➖',
+    toimg: '🖼️', tomedia: '🖼️', tomp3: '🎧', tomp4: '🎬', togif: '🎞️', video: '📹', clip: '✂️',
+    tourl: '🌐', get: '🔎', traducir: '🌍', whatmusic: '🎵', whois: '👤', vv: '👁️', antiviewonce: '🛡️', plugin: '🧩',
+    play: '🎶', ytmp3: '🎧', ytmp4: '📺', tiktok: '📱', instagram: '📸', facebook: '📘', spotify: '🟢', apk: '📦',
+    todos: '📣', hidetag: '👻', notificar: '🔔', kick: '👢', promote: '⬆️', demote: '⬇️', grupo: '🔐',
+    fantasmas: '💀', rules: '📋', setpp: '🖼️', tema: '🎨', etiqueta: '🏷️',
+    ban: '⛔', unban: '✅', owner: '👑', deowner: '➖', botconfig: '🛠️', publico: '🌐', privado: '🔒',
+}
+
+function getGreeting() {
+    let hour = new Date().getHours()
+    try {
+        hour = Number(new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Bogota',
+            hour: '2-digit',
+            hour12: false,
+        }).format(new Date())) % 24
+    } catch {}
+    if (hour >= 5 && hour < 12) return { text: 'Buenos días', emoji: '☀️' }
+    if (hour >= 12 && hour < 19) return { text: 'Buenas tardes', emoji: '🌤️' }
+    return { text: 'Buenas noches', emoji: '🌙' }
+}
 
 function roundedRect(ctx, x, y, width, height, radius) {
     ctx.beginPath()
@@ -26,154 +62,188 @@ function formatActiveTime(seconds) {
     const days = Math.floor(seconds / 86400)
     const hours = Math.floor((seconds % 86400) / 3600)
     const minutes = Math.floor((seconds % 3600) / 60)
-    if (days) return `${days} d`
-    if (hours) return `${hours} h`
-    return `${minutes} min`
+    if (days) return `${days}d ${hours}h`
+    if (hours) return `${hours}h ${minutes}m`
+    return `${Math.max(1, minutes)}m`
 }
 
-function drawStat(ctx, x, title, value, accent) {
-    roundedRect(ctx, x, 360, 280, 130, 22)
-    ctx.fillStyle = 'rgba(255,255,255,0.07)'
+function drawStat(ctx, x, width, title, value, accent) {
+    roundedRect(ctx, x, 355, width, 128, 20)
+    ctx.fillStyle = 'rgba(255,255,255,0.065)'
     ctx.fill()
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
     ctx.fillStyle = accent
-    ctx.fillRect(x + 24, 384, 5, 76)
+    roundedRect(ctx, x + 18, 379, 5, 78, 3)
+    ctx.fill()
     ctx.textAlign = 'left'
-    ctx.fillStyle = '#9fb3c8'
-    ctx.font = '600 23px sans-serif'
-    ctx.fillText(title.toUpperCase(), x + 48, 406)
-    ctx.fillStyle = '#f7fbff'
-    ctx.font = 'bold 42px sans-serif'
-    ctx.fillText(value, x + 48, 458)
+    ctx.fillStyle = '#a8b3cf'
+    ctx.font = '600 18px sans-serif'
+    ctx.fillText(title.toUpperCase(), x + 36, 405)
+    ctx.fillStyle = '#f8faff'
+    ctx.font = 'bold 34px sans-serif'
+    ctx.fillText(value, x + 36, 452)
 }
 
-function createMenuCard({ name, role, commandCount, categoryCount, uptime }) {
-    const width = 1000
+function createMenuCard({ name, role, commandCount, categoryCount, uptime, level, greeting }) {
+    const width = 1040
     const height = 560
     const canvas = new Canvas(width, height)
     const ctx = canvas.getContext('2d')
 
     const background = ctx.createLinearGradient(0, 0, width, height)
-    background.addColorStop(0, '#071522')
-    background.addColorStop(0.52, '#102c3b')
-    background.addColorStop(1, '#17162f')
+    background.addColorStop(0, '#090913')
+    background.addColorStop(0.48, '#17112b')
+    background.addColorStop(1, '#220f24')
     ctx.fillStyle = background
     ctx.fillRect(0, 0, width, height)
 
-    const glow = ctx.createRadialGradient(810, 105, 12, 810, 105, 430)
-    glow.addColorStop(0, 'rgba(55, 215, 187, 0.27)')
-    glow.addColorStop(1, 'rgba(55, 215, 187, 0)')
-    ctx.fillStyle = glow
-    ctx.fillRect(380, 0, 620, 560)
+    const glowA = ctx.createRadialGradient(840, 95, 10, 840, 95, 420)
+    glowA.addColorStop(0, 'rgba(167, 139, 250, 0.30)')
+    glowA.addColorStop(1, 'rgba(167, 139, 250, 0)')
+    ctx.fillStyle = glowA
+    ctx.fillRect(360, 0, 680, 560)
 
-    ctx.strokeStyle = 'rgba(194, 229, 239, 0.07)'
+    const glowB = ctx.createRadialGradient(140, 480, 10, 140, 480, 320)
+    glowB.addColorStop(0, 'rgba(244, 63, 94, 0.22)')
+    glowB.addColorStop(1, 'rgba(244, 63, 94, 0)')
+    ctx.fillStyle = glowB
+    ctx.fillRect(0, 200, 500, 360)
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)'
     ctx.lineWidth = 1
-    for (let x = 30; x < width; x += 38) {
-        for (let y = 24; y < height; y += 38) {
+    for (let x = 36; x < width; x += 42) {
+        for (let y = 30; y < height; y += 42) {
             ctx.beginPath()
-            ctx.arc(x, y, 1.2, 0, Math.PI * 2)
+            ctx.arc(x, y, 1.3, 0, Math.PI * 2)
             ctx.stroke()
         }
     }
 
-    roundedRect(ctx, 32, 30, width - 64, height - 60, 30)
-    ctx.strokeStyle = 'rgba(203, 236, 243, 0.22)'
+    roundedRect(ctx, 28, 26, width - 56, height - 52, 28)
+    ctx.strokeStyle = 'rgba(196, 181, 253, 0.25)'
     ctx.lineWidth = 2
     ctx.stroke()
 
-    const accent = ctx.createLinearGradient(75, 0, 440, 0)
-    accent.addColorStop(0, '#59f0c2')
-    accent.addColorStop(1, '#76a9ff')
+    const accent = ctx.createLinearGradient(74, 0, 520, 0)
+    accent.addColorStop(0, '#c084fc')
+    accent.addColorStop(0.55, '#f472b6')
+    accent.addColorStop(1, '#38bdf8')
     ctx.textAlign = 'left'
     ctx.fillStyle = accent
-    ctx.font = 'bold 20px sans-serif'
-    ctx.fillText('LELOUCH BOT  /  WHATSAPP ASSISTANT', 78, 93)
+    ctx.font = 'bold 19px sans-serif'
+    ctx.fillText('LELOUCH BOT  /  MENÚ DINÁMICO', 74, 88)
 
-    ctx.fillStyle = '#f5fbff'
-    ctx.font = 'bold 82px sans-serif'
-    ctx.fillText('Hola,', 74, 205)
+    ctx.fillStyle = '#f8faff'
+    ctx.font = 'bold 70px sans-serif'
+    ctx.fillText(`${greeting},`, 74, 192)
     ctx.fillStyle = accent
-    ctx.fillText(truncate(name, 18), 74, 296)
+    ctx.font = 'bold 74px sans-serif'
+    ctx.fillText(truncate(name, 19), 74, 274)
 
-    ctx.fillStyle = '#b7c8d6'
-    ctx.font = '27px sans-serif'
-    ctx.fillText(`Tu panel de comandos${role ? ` · ${role}` : ''}`, 80, 340)
+    ctx.fillStyle = '#cbd5e1'
+    ctx.font = '24px sans-serif'
+    ctx.fillText(`Rango: ${role}  •  Usa !menu <categoría> para filtrar`, 76, 322)
 
-    roundedRect(ctx, 760, 72, 164, 48, 24)
+    roundedRect(ctx, 796, 62, 168, 46, 23)
     ctx.fillStyle = 'rgba(52, 211, 153, 0.14)'
     ctx.fill()
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.38)'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
     ctx.beginPath()
-    ctx.arc(786, 96, 7, 0, Math.PI * 2)
-    ctx.fillStyle = '#56e6a3'
+    ctx.arc(824, 85, 6.5, 0, Math.PI * 2)
+    ctx.fillStyle = '#34d399'
     ctx.fill()
-    ctx.fillStyle = '#b9f4d5'
+    ctx.fillStyle = '#bbf7d0'
     ctx.font = 'bold 17px sans-serif'
-    ctx.fillText('EN LÍNEA', 804, 102)
+    ctx.fillText('EN LÍNEA', 842, 91)
 
-    drawStat(ctx, 74, 'Comandos', String(commandCount), '#59f0c2')
-    drawStat(ctx, 360, 'Categorías', String(categoryCount), '#76a9ff')
-    drawStat(ctx, 646, 'Activo', uptime, '#c6a5ff')
+    drawStat(ctx, 72, 214, 'Comandos', String(commandCount), '#c084fc')
+    drawStat(ctx, 302, 214, 'Categorías', String(categoryCount), '#38bdf8')
+    drawStat(ctx, 532, 214, 'Activo', uptime, '#f472b6')
+    drawStat(ctx, 762, 206, 'Tu Nivel', `Nv. ${level}`, '#fbbf24')
 
-    ctx.fillStyle = '#b7c8d6'
-    ctx.font = '22px sans-serif'
-    ctx.fillText('Prefijo de comandos', 78, 525)
-    roundedRect(ctx, 315, 497, 70, 42, 14)
-    ctx.fillStyle = 'rgba(255,255,255,0.1)'
+    ctx.fillStyle = '#a8b3cf'
+    ctx.font = '20px sans-serif'
+    ctx.fillText('Prefijo:', 76, 518)
+    roundedRect(ctx, 152, 490, 56, 40, 12)
+    ctx.fillStyle = 'rgba(192, 132, 252, 0.22)'
     ctx.fill()
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.5)'
+    ctx.stroke()
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 25px sans-serif'
-    ctx.fillText('!', 342, 526)
+    ctx.font = 'bold 24px sans-serif'
+    ctx.fillText('!', 175, 519)
+
+    ctx.fillStyle = '#94a3b8'
+    ctx.font = '19px sans-serif'
+    ctx.fillText('!menu roleplay  •  !menu herramientas  •  !menu descargas  •  !menu fun', 232, 518)
 
     return canvas.toBuffer('image/jpeg', 88)
 }
 
-function getCategoryEntries(plugins, categories) {
+function getEmojiForCommand(entry) {
+    const clean = String(entry || '').trim().split(/\s+/)[0].toLowerCase()
+    return COMMAND_EMOJIS[clean] || '▸'
+}
+
+function getSectionRows(plugins, group) {
     const rows = []
     const seen = new Set()
     const prefix = global.config?.prefixes?.[0] || '!'
+    const excludedFiles = new Set(
+        SECTION_GROUPS.flatMap((g) => g.pluginFiles || [])
+    )
 
     for (const plugin of plugins) {
+        const baseName = path.basename(plugin.file || plugin.path || '')
+        const isExplicit = Boolean(group.pluginFiles?.includes(baseName))
+
+        if (!isExplicit && excludedFiles.has(baseName)) continue
+
         const legacyCategories = plugin.legacyCategory || []
         const legacyUsage = plugin.legacyUsage || []
-        const entries = plugin.list?.length
-            ? plugin.list.filter((item) => categories.includes(item.category) || categories.includes(item.cat))
-                .map((item) => item.usage || item.text || item.cmd)
-            : legacyCategories
-                .filter((category) => categories.includes(category))
-                .flatMap(() => legacyUsage.length ? legacyUsage : plugin.case)
+
+        let entries = []
+        if (isExplicit) {
+            entries = legacyUsage.length ? legacyUsage : (plugin.case || [])
+        } else if (group.categories?.length) {
+            entries = plugin.list?.length
+                ? plugin.list.filter((item) => group.categories.includes(item.category) || group.categories.includes(item.cat))
+                    .map((item) => item.usage || item.text || item.cmd)
+                : legacyCategories
+                    .filter((category) => group.categories.includes(category))
+                    .flatMap(() => legacyUsage.length ? legacyUsage : plugin.case)
+        }
 
         for (const entry of entries) {
             if (!entry) continue
-            const command = `${plugin.usePrefix ? prefix : ''}${entry}`
-            if (seen.has(command)) continue
-            seen.add(command)
-            rows.push(`├ ${command}`)
+            const commandText = `${plugin.usePrefix ? prefix : ''}${entry}`
+            if (seen.has(commandText)) continue
+            seen.add(commandText)
+            rows.push(`│ ${getEmojiForCommand(entry)} \`${commandText}\``)
         }
     }
     return rows
 }
 
 function getSections(plugins) {
-    const sections = SECTION_GROUPS.map(({ title, categories }) => ({
-        title,
-        rows: getCategoryEntries(plugins, categories),
+    const sections = SECTION_GROUPS.map((group) => ({
+        ...group,
+        rows: getSectionRows(plugins, group),
     })).filter((section) => section.rows.length)
 
-    const included = new Set(SECTION_GROUPS.flatMap((section) => section.categories))
-    const extraCategories = [...new Set(plugins.flatMap((plugin) => [
-        ...plugin.legacyCategory,
-        ...(plugin.list || []).flatMap((item) => [item.category, item.cat].filter(Boolean)),
-    ]))].filter((category) => !included.has(category))
-
-    for (const category of extraCategories) {
-        const rows = getCategoryEntries(plugins, [category])
-        if (rows.length) {
-            sections.push({
-                title: category.charAt(0).toUpperCase() + category.slice(1),
-                rows,
-            })
-        }
-    }
     return sections
+}
+
+function formatSectionBlock(section) {
+    return [
+        `╭── ${section.emoji} *${section.title.toUpperCase()}* (${section.rows.length})`,
+        ...section.rows,
+        `╰─────────────────✦`,
+    ].join('\n')
 }
 
 function splitMenuMessage(text, maxLength = 3400) {
@@ -196,41 +266,95 @@ export default {
     command: true,
     usePrefix: true,
     case: ['menu', 'help', 'ayuda', 'comandos'],
-    description: 'Muestra un panel visual y el catálogo de comandos.',
+    description: 'Muestra un menú dinámico con panel visual, emojis y filtro por categoría.',
     category: 'main',
-    usage: 'menu',
+    usage: ['menu', 'menu <categoría>'],
     script: async (m, { sock }) => {
         await m.react('wait')
         try {
             const inspection = await inspectPlugins(path.join(process.cwd(), 'plugins'), { includeNonPrefixed: true })
             const sections = getSections(inspection.items)
             const totalCommands = countTotalCommands(inspection.items)
-            const role = m.sender.role('root') ? 'Root'
+            const query = String(m.args?.[0] || '').trim().toLowerCase()
+
+            const role = m.sender.role('root') ? 'Root 👑'
+                : m.sender.role('owner') ? 'Owner 👑'
+                : m.sender.role('admin') ? 'Admin ⭐'
+                : 'Usuario ✨'
+            const rolePlain = m.sender.role('root') ? 'Root'
                 : m.sender.role('owner') ? 'Owner'
                 : m.sender.role('admin') ? 'Admin'
                 : 'Usuario'
-            const card = createMenuCard({
-                name: m.sender?.name || m.sender?.number || 'Usuario',
-                role,
-                commandCount: totalCommands,
-                categoryCount: sections.length,
-                uptime: formatActiveTime(process.uptime()),
-            })
 
-            await sock.sendMessage(m.chat.id, {
-                image: card,
-                caption: '✨ *Lelouch Bot* · Catálogo de comandos\nEscribe `!menu` cuando quieras volver a consultar esta guía.',
-            })
+            const greeting = getGreeting()
+            const uptime = formatActiveTime(process.uptime())
+            const ramMb = Math.round(process.memoryUsage().rss / (1024 * 1024))
+            const userName = m.sender?.name || m.sender?.number || 'Usuario'
+
+            let profile = { level: 1, coins: 50, xp: 0 }
+            try {
+                if (m.sender?.id) profile = await getYeiProfile(m.sender.id)
+            } catch {}
+
+            // Si el usuario pidió una categoría específica: ej. !menu roleplay
+            if (query && !['all', 'todo', 'todos', 'completo'].includes(query)) {
+                const matched = sections.find((s) =>
+                    s.id === query
+                    || s.title.toLowerCase().includes(query)
+                    || (s.aliases || []).includes(query)
+                )
+                if (matched) {
+                    const text = [
+                        `${greeting.emoji} *${greeting.text}, ${userName}*`,
+                        '',
+                        formatSectionBlock(matched),
+                        '',
+                        `💡 _Escribe \`!menu\` para ver el catálogo completo._`,
+                    ].join('\n')
+                    await sock.sendMessage(m.chat.id, { text }, { quoted: m.raw })
+                    await m.react('done')
+                    return
+                }
+            }
+
+            // Tarjeta visual (si falla Canvas, seguimos con el menú de texto sin errores)
+            try {
+                const card = createMenuCard({
+                    name: userName,
+                    role: rolePlain,
+                    commandCount: totalCommands,
+                    categoryCount: sections.length,
+                    uptime,
+                    level: profile.level || 1,
+                    greeting: greeting.text,
+                })
+                await sock.sendMessage(m.chat.id, {
+                    image: card,
+                    caption: [
+                        `╔═══ ✦ *LELOUCH BOT* ✦ ═══╗`,
+                        `${greeting.emoji} *${greeting.text}, ${userName}*`,
+                        `🎭 *Rango:* ${role}`,
+                        `⭐ *Nivel:* ${profile.level || 1}  •  🪙 *Monedas:* ${profile.coins ?? 50}`,
+                        `⏱️ *Activo:* ${uptime}  •  💾 *RAM:* ${ramMb} MB`,
+                        `╚══════════════════════╝`,
+                        '',
+                        `✨ *Tip:* Filtra con \`!menu roleplay\`, \`!menu fun\`, \`!menu descargas\`, \`!menu herramientas\`, \`!menu grupos\`.`,
+                    ].join('\n'),
+                }, { quoted: m.raw })
+            } catch (cardErr) {
+                console.warn('[menu] No se pudo generar la tarjeta visual:', cardErr.message)
+            }
 
             const menuText = [
-                '╭━━━ ✦ *MENÚ DE LELOUCH* ✦ ━━━╮',
-                ...sections.map((section) => [
-                    `\n┏━━━ ✧ *${section.title.toUpperCase()}*`,
-                    ...section.rows,
-                    '┗━━━━━━━━━━━━━━━━',
-                ].join('\n')),
-                '\n💡 Prefijo: `!` · Escribe `!guia` para una introducción rápida.',
-            ].join('\n')
+                `╔════ ✦ *CATÁLOGO DE LELOUCH* ✦ ════╗`,
+                `║ 📌 *Prefijo:* \`!\`  •  *Comandos:* ${totalCommands}`,
+                `║ 📂 *Categorías:* ${sections.map((s) => `${s.emoji} ${s.id}`).join(' · ')}`,
+                `╚══════════════════════════════╝`,
+                '',
+                ...sections.map(formatSectionBlock),
+                '',
+                `💫 _Usa \`!guia\` para aprender lo básico o \`!menu <categoría>\` para ir rápido._`,
+            ].join('\n\n')
 
             for (const chunk of splitMenuMessage(menuText)) {
                 await sock.sendMessage(m.chat.id, { text: chunk })
@@ -239,7 +363,7 @@ export default {
         } catch (error) {
             console.error('[menu] No se pudo crear el menú:', error)
             await m.react('error')
-            return m.reply(`ⓘ No pude crear el menú: ${error.message}`)
+            return m.reply('ⓘ No pude abrir el menú en este momento.')
         }
     }
 }

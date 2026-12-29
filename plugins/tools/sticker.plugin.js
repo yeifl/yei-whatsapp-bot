@@ -5,11 +5,49 @@ import { imageWebp, videoWebp, stickerWebp } from '../../library/media/mediaConv
 
 const DEFAULTS = { packname: 'Lelouch Bot', author: 'Yei' }
 
-const MAX_SECONDS = 60
-const AUDIO_STICKER_SECONDS = 5
+// Límite de duración para stickers animados y con audio: hasta 15 segundos
+const AUDIO_STICKER_SECONDS = 15
 
 const AUDIO_TTL = 10 * 60 * 1000
 const audioCache = (global.astkCache ??= new Map())
+
+function unwrapMessage(raw) {
+    let msg = raw?.message || {}
+    for (let i = 0; i < 6; i++) {
+        const next = msg.ephemeralMessage?.message
+            || msg.viewOnceMessage?.message
+            || msg.viewOnceMessageV2?.message
+            || msg.viewOnceMessageV2Extension?.message
+            || msg.documentWithCaptionMessage?.message
+        if (!next) break
+        msg = next
+    }
+    return msg
+}
+
+function getDocumentKind(docMsg) {
+    if (!docMsg) return null
+    const mime = String(docMsg.mimetype || '').toLowerCase()
+    const name = String(docMsg.fileName || '').toLowerCase()
+    if (mime === 'image/webp' || name.endsWith('.webp')) return 'sticker'
+    if (mime.startsWith('video/') || mime === 'image/gif' || /\.(mp4|mov|mkv|webm|avi|gif)$/.test(name)) return 'video'
+    if (mime.startsWith('image/') || /\.(png|jpe?g|bmp|tiff?|avif|heic)$/.test(name)) return 'image'
+    if (mime.startsWith('audio/') || /\.(mp3|ogg|opus|m4a|wav|aac)$/.test(name)) return 'audio'
+    return null
+}
+
+async function createFallbackBaseSticker(label = '♪') {
+    const canvas = new Canvas(512, 512)
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#171923'
+    ctx.fillRect(0, 0, 512, 512)
+    ctx.fillStyle = '#8b7bff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = 'bold 180px sans-serif'
+    ctx.fillText(label, 256, 256)
+    return canvas.toBuffer('image/png')
+}
 
 async function textToSticker(text, options) {
     const canvas = new Canvas(512, 512)
@@ -49,51 +87,70 @@ const sweepAudioCache = () => {
     for (const [key, item] of audioCache) if (item.expires < now) audioCache.delete(key)
 }
 
-function isMissingAudioTrackError(error) {
-    return /matches no streams|does not contain any stream|no audio stream/i.test(error?.message || '')
+async function getUserStickerOptions(senderId, extra = {}) {
+    const dbConfig = await global.db.open('sticker_config')
+    dbConfig['@users'] ||= {}
+    const userConf = dbConfig['@users'][senderId] || {}
+    return {
+        packname: userConf.packname ?? DEFAULTS.packname,
+        author: userConf.author ?? DEFAULTS.author,
+        categories: [],
+        ...extra,
+    }
+}
+
+async function sendVideoWithOptionalAudio(m, sock, videoBuffer, duration, options, still = false) {
+    const targetDuration = Math.max(1, Math.min(Number(duration) || AUDIO_STICKER_SECONDS, AUDIO_STICKER_SECONDS))
+
+    let sticker
+    if (still) {
+        sticker = await imageWebp(videoBuffer, options)
+    } else {
+        sticker = await videoWebp(videoBuffer, { ...options, seconds: targetDuration })
+    }
+
+    if (!sticker?.length) {
+        sticker = await imageWebp(videoBuffer, options)
+    }
+
+    // Intentar enviar como sticker con audio (hasta 15s); si el video no tiene audio o falla,
+    // enviar silenciosamente como sticker animado normal sin mostrar error.
+    try {
+        await sock.sendMessage(m.chat.id, {
+            audioSticker: {
+                audio: videoBuffer,
+                sticker,
+                maxSeconds: targetDuration,
+            },
+        })
+        return true
+    } catch (error) {
+        console.warn('[sticker] No se pudo adjuntar audio; enviando sticker normal:', error.message)
+        await sock.sendMessage(m.chat.id, { sticker }, { quoted: m.raw })
+        return false
+    }
 }
 
 async function videoAudioSticker(m, sock, raw, still = false) {
     try {
         await m.react('wait')
-        const msg = raw.message?.ephemeralMessage?.message
-            || raw.message?.viewOnceMessage?.message
-            || raw.message?.documentWithCaptionMessage?.message
-            || raw.message
-            || {}
-        const seconds = msg.videoMessage?.seconds || 0
-        if (seconds > MAX_SECONDS) {
-            await m.react('error')
-            return m.reply(`⚠ El video no debe durar más de ${MAX_SECONDS} segundos.`)
-        }
+        const msg = unwrapMessage(raw)
+        const seconds = Number(msg.videoMessage?.seconds || 0)
         const duration = Math.min(seconds || AUDIO_STICKER_SECONDS, AUDIO_STICKER_SECONDS)
 
         const video = await sock.downloadMedia(raw)
-        if (!video?.length) throw new Error('No pude descargar el video.')
-
-        const dbConfig = await global.db.open('sticker_config')
-        const userConf = dbConfig['@users']?.[m.sender.id] || {}
-        const options = {
-            packname: userConf.packname ?? DEFAULTS.packname,
-            author: userConf.author ?? DEFAULTS.author,
-            categories: [],
-            seconds: duration
+        if (!video?.length) {
+            await m.react('error')
+            return m.reply('ⓘ No pude descargar el video. Intenta enviarlo o citarlo de nuevo.')
         }
 
-        const sticker = still ? video : await videoWebp(video, options)
-        if (!sticker) throw new Error('No pude convertir el video a sticker.')
-        console.log(`[sticker] audio+video: ${seconds || '?'}s -> sticker ${duration}s, webp ${(sticker.length / 1024).toFixed(0)} KB`)
-
-        try {
-            await sock.sendMessage(m.chat.id, { audioSticker: { audio: video, sticker, maxSeconds: duration } })
-        } catch (e) {
-            if (/ffmpeg/i.test(e.message)) throw new Error('El video no tiene audio (o no pude leerlo).')
-            throw e
-        }
+        const options = await getUserStickerOptions(m.sender.id, { seconds: duration })
+        await sendVideoWithOptionalAudio(m, sock, video, duration, options, still)
         await m.react('done')
     } catch (e) {
+        console.error('[sticker videoAudioSticker]', e)
         await m.react('error')
-        await m.reply(`No se pudo crear el sticker: ${e.message}`)
+        await m.reply('ⓘ No pude procesar ese archivo en este momento. Intenta con otro video o imagen.')
     }
 }
 
@@ -102,42 +159,93 @@ async function audioSticker(m, sock) {
     const userKey = m.sender.id
 
     if (m.args[1]?.toLowerCase() === 'save') {
-        if (!['stickerMessage', 'imageMessage'].includes(m.quoted?.type)) {
-            return m.reply('Cita un sticker (o una imagen) con `!sticker audio save`.')
+        const quotedRaw = m.quoted ? (m.quoted.raw || m.quoted) : null
+        const quotedMsg = unwrapMessage(quotedRaw)
+        const docKind = getDocumentKind(quotedMsg.documentMessage)
+        const valid = quotedMsg.stickerMessage || quotedMsg.imageMessage || docKind === 'image' || docKind === 'sticker'
+        if (!valid) {
+            return m.reply('Cita un sticker o una imagen con `!sticker audio save`.')
         }
-        const buffer = await m.getQuotedMedia()
-        if (!buffer)         return m.reply('No pude descargar el sticker.')
+        const buffer = await sock.downloadMedia(quotedRaw)
+        if (!buffer?.length) return m.reply('ⓘ No pude descargar el sticker o la imagen.')
 
         audioCache.set(userKey, { buffer, expires: Date.now() + AUDIO_TTL })
-        return m.reply('Sticker guardado ✓ Ahora cita un audio con `!sticker audio` (vence en 10 min).')
+        return m.reply('Sticker guardado ✓ Ahora cita un audio o video con `!sticker audio` (vence en 10 min).')
     }
 
     const quotedRaw = m.quoted ? (m.quoted.raw || m.quoted) : null
-    const videoRaw = m.quoted?.type === 'videoMessage' ? quotedRaw : (!m.quoted && m.type === 'videoMessage' ? m.raw : null)
-    if (videoRaw) return videoAudioSticker(m, sock, videoRaw, ['foto', 'img', 'static'].includes(m.args[1]?.toLowerCase()))
+    const quotedMsg = unwrapMessage(quotedRaw)
+    const ownMsg = unwrapMessage(m.raw)
 
-    if (m.quoted?.type !== 'audioMessage') {
-        return m.reply('Cita un *video* o un *audio* con `!sticker audio`.\n- Video: sticker animado con el audio del video.\n- Audio: sticker con ese audio (puedes guardar uno antes con `!sticker audio save`).')
+    const quotedDocKind = getDocumentKind(quotedMsg.documentMessage)
+    const ownDocKind = getDocumentKind(ownMsg.documentMessage)
+
+    const videoRaw = (quotedMsg.videoMessage || quotedDocKind === 'video')
+        ? quotedRaw
+        : ((ownMsg.videoMessage || ownDocKind === 'video') ? m.raw : null)
+
+    if (videoRaw) {
+        const still = ['foto', 'img', 'static'].includes(m.args[1]?.toLowerCase())
+        return videoAudioSticker(m, sock, videoRaw, still)
+    }
+
+    const isAudioQuoted = Boolean(quotedMsg.audioMessage || quotedDocKind === 'audio')
+    if (!isAudioQuoted) {
+        return m.reply('Cita un *video*, *GIF* o *audio* con `!sticker audio` (máx. 15 segundos).\nTambién puedes guardar una base con `!sticker audio save` citando una imagen o sticker.')
     }
 
     try {
         await m.react('wait')
 
-        const audio = await m.getQuotedMedia()
-        if (!audio) throw new Error('No pude descargar el audio.')
+        const audio = await sock.downloadMedia(quotedRaw)
+        if (!audio?.length) {
+            await m.react('error')
+            return m.reply('ⓘ No pude descargar el audio.')
+        }
 
         const saved = audioCache.get(userKey)
-        const sticker = m.type === 'imageMessage' && m.content?.media
-            ? await m.content.media.download()
-            : saved?.buffer ?? await sock.profilePictureUrl(m.bot.id, 'image')
+        let sticker = null
 
-        await sock.sendMessage(m.chat.id, { audioSticker: { audio, sticker } })
+        if (ownMsg.imageMessage || ownDocKind === 'image') {
+            sticker = await sock.downloadMedia(m.raw).catch(() => null)
+        }
+        if (!sticker && saved?.buffer) {
+            sticker = saved.buffer
+        }
+        if (!sticker) {
+            sticker = await sock.profilePictureUrl(m.bot.id, 'image').catch(() => null)
+        }
+        if (!sticker) {
+            sticker = await createFallbackBaseSticker('♪')
+        }
+
+        const seconds = Number(quotedMsg.audioMessage?.seconds || 0)
+        const duration = Math.min(seconds || AUDIO_STICKER_SECONDS, AUDIO_STICKER_SECONDS)
+
+        try {
+            await sock.sendMessage(m.chat.id, {
+                audioSticker: {
+                    audio,
+                    sticker,
+                    maxSeconds: duration,
+                },
+            })
+        } catch (err) {
+            console.warn('[sticker audio] Falló audioSticker; enviando sticker base:', err.message)
+            const options = await getUserStickerOptions(userKey)
+            const fallbackWebp = await imageWebp(
+                Buffer.isBuffer(sticker) ? sticker : await createFallbackBaseSticker('♪'),
+                options
+            )
+            await sock.sendMessage(m.chat.id, { sticker: fallbackWebp }, { quoted: m.raw })
+        }
 
         if (saved && sticker === saved.buffer) audioCache.delete(userKey)
         await m.react('done')
     } catch (e) {
+        console.error('[sticker audioSticker]', e)
         await m.react('error')
-        await m.reply(`No se pudo crear el sticker: ${e.message}`)
+        await m.reply('ⓘ No pude procesar ese audio en este momento.')
     }
 }
 
@@ -170,17 +278,16 @@ function classifySticker(buffer, isLottie = false) {
 export default {
     command: true, usePrefix: true,
     case: ['sticker', 's', 'wm', 'take', 'tspk', 'addtspk', 'deltspk', 'packsticker'],
-    description: 'Convierte imágenes, videos o stickers a formato sticker con metadatos personalizados o administra packs oficiales.',
+    description: 'Convierte imágenes, videos, GIFs, documentos, audios o texto en sticker (con audio hasta 15 s).',
     category: 'herramientas',
     usage: [
-        's ‹imagen/video›',
-        'sticker texto ‹frase›',
+        's ‹imagen/video/gif/documento›',
+        'sticker ‹texto›',
+        's audio (citando video o audio, máx. 15 s)',
+        's audio foto (citando video: sticker estático con su audio)',
+        's audio save (citando imagen o sticker)',
         's set ‹pack›|‹autor›',
         's set reset',
-        's audio (citando un video: sticker animado con su audio)',
-        's audio foto (citando un video: sticker estático con su audio)',
-        's audio (citando un audio)',
-        's audio save (citando un sticker o imagen)',
         'wm ‹pack›|‹autor›',
         'take ‹pack›|‹autor›',
         'addtspk (citando sticker)',
@@ -210,7 +317,7 @@ export default {
             } catch (error) {
                 console.error('[sticker texto] Error creando sticker:', error)
                 await m.react('error')
-                return m.reply(`ⓘ No pude crear el sticker de texto: ${error.message}`)
+                return m.reply('ⓘ No pude crear el sticker de texto.')
             }
             return
         }
@@ -257,27 +364,23 @@ export default {
                 }, { quoted: m.raw })
                 return await m.react('done')
             } catch (e) {
+                console.error('[sticker tspk]', e)
                 await m.react('error')
-                return m.reply(`ⓘ Error al generar pack: ${e.message}`)
+                return m.reply('ⓘ No pude generar el pack en este momento.')
             }
         }
 
         if (m.command === 'addtspk') {
             const targetRaw = (m.quoted && (m.quoted.raw || m.quoted)) || m.raw
-            const targetMsg = targetRaw.message?.ephemeralMessage?.message
-                || targetRaw.message?.viewOnceMessage?.message
-                || targetRaw.message?.documentWithCaptionMessage?.message
-                || targetRaw.message
-                || {}
+            const targetMsg = unwrapMessage(targetRaw)
 
-            const isSticker = !!targetMsg.stickerMessage
-            if (!isSticker) {
+            if (!targetMsg.stickerMessage) {
                 return m.reply('ⓘ Responde a un sticker para agregarlo a tu pack.')
             }
 
             await m.react('wait')
             const buffer = await sock.downloadMedia(targetRaw)
-            if (!buffer || !buffer.length) {
+            if (!buffer?.length) {
                 await m.react('error')
                 return m.reply('ⓘ No se pudo descargar el sticker.')
             }
@@ -302,20 +405,15 @@ export default {
 
         if (m.command === 'deltspk') {
             const targetRaw = (m.quoted && (m.quoted.raw || m.quoted)) || m.raw
-            const targetMsg = targetRaw.message?.ephemeralMessage?.message
-                || targetRaw.message?.viewOnceMessage?.message
-                || targetRaw.message?.documentWithCaptionMessage?.message
-                || targetRaw.message
-                || {}
+            const targetMsg = unwrapMessage(targetRaw)
 
-            const isSticker = !!targetMsg.stickerMessage
-            if (!isSticker) {
+            if (!targetMsg.stickerMessage) {
                 return m.reply('ⓘ Responde a un sticker para eliminarlo de tu pack.')
             }
 
             await m.react('wait')
             const buffer = await sock.downloadMedia(targetRaw)
-            if (!buffer || !buffer.length) {
+            if (!buffer?.length) {
                 await m.react('error')
                 return m.reply('ⓘ No se pudo descargar el sticker.')
             }
@@ -347,25 +445,36 @@ export default {
 
         try {
             const targetRaw = (m.quoted && (m.quoted.raw || m.quoted)) || m.raw
-            const targetMsg = targetRaw.message?.ephemeralMessage?.message 
-                || targetRaw.message?.viewOnceMessage?.message 
-                || targetRaw.message?.documentWithCaptionMessage?.message 
-                || targetRaw.message 
-                || {}
+            const targetMsg = unwrapMessage(targetRaw)
 
-            const isImage = !!targetMsg.imageMessage
-            const isVideo = !!targetMsg.videoMessage
-            const isSticker = !!targetMsg.stickerMessage
+            const docKind = getDocumentKind(targetMsg.documentMessage)
+            const isImage = Boolean(targetMsg.imageMessage || docKind === 'image')
+            const isVideo = Boolean(targetMsg.videoMessage || docKind === 'video')
+            const isSticker = Boolean(targetMsg.stickerMessage || docKind === 'sticker')
+            const isAudio = Boolean(targetMsg.audioMessage || docKind === 'audio')
 
+            // Si responde a un audio con !s o !sticker, crear sticker con audio directamente (hasta 15 s)
+            if (isAudio && ['sticker', 's'].includes(m.command)) {
+                return audioSticker(m, sock)
+            }
+
+            // Si no hay multimedia pero escribió texto (ej: !sticker Hola), crear sticker de texto automáticamente
             if (!isImage && !isVideo && !isSticker) {
+                const freeText = ['sticker', 's'].includes(m.command) ? (m.args || []).join(' ').trim() : ''
+                if (freeText) {
+                    const sticker = await textToSticker(freeText, { packname, author, categories: ['✨'] })
+                    await sock.sendMessage(m.chat.id, { sticker }, { quoted: m.raw })
+                    await m.react('done')
+                    return
+                }
                 await m.react('error')
-                return m.reply('ⓘ Responde o envía una *imagen*, *video corto* o *sticker*.')
+                return m.reply('ⓘ Envía o responde a una *imagen*, *video*, *GIF*, *documento*, *sticker*, *audio*, o escribe texto (`!sticker Hola`).')
             }
 
             const mediaBuffer = await sock.downloadMedia(targetRaw)
-            if (!mediaBuffer || !mediaBuffer.length) {
+            if (!mediaBuffer?.length) {
                 await m.react('error')
-                return m.reply('ⓘ No se pudo descargar el archivo multimedia.')
+                return m.reply('ⓘ No pude descargar el archivo. Intenta enviarlo o citarlo de nuevo.')
             }
 
             const options = { packname, author, categories: [] }
@@ -373,37 +482,19 @@ export default {
 
             if (isImage) {
                 finalSticker = await imageWebp(mediaBuffer, options)
-            }
-            else if (isVideo) {
-                const duration = targetMsg.videoMessage?.seconds || 0
-                if (duration > MAX_SECONDS) {
-                    await m.react('error')
-                    return m.reply(`⚠ El video no debe durar más de ${MAX_SECONDS} segundos.`)
-                }
+            } else if (isVideo) {
+                const duration = Number(targetMsg.videoMessage?.seconds || 0)
+                // Si el video dura más de 15 s, se recorta automáticamente a 15 s sin mostrar error
                 const stickerDuration = Math.min(duration || AUDIO_STICKER_SECONDS, AUDIO_STICKER_SECONDS)
-                finalSticker = await videoWebp(mediaBuffer, { ...options, seconds: stickerDuration })
-                try {
-                    await sock.sendMessage(m.chat.id, {
-                        audioSticker: {
-                            audio: mediaBuffer,
-                            sticker: finalSticker,
-                            maxSeconds: stickerDuration
-                        }
-                    })
-                    await m.react('done')
-                    return
-                } catch (error) {
-                    if (!isMissingAudioTrackError(error)) throw error
-                    console.warn('[sticker] El video no tiene audio; enviaré un sticker animado sin sonido.')
-                }
-            }
-            else if (isSticker) {
+                await sendVideoWithOptionalAudio(m, sock, mediaBuffer, stickerDuration, options, false)
+                await m.react('done')
+                return
+            } else if (isSticker) {
                 finalSticker = await stickerWebp(mediaBuffer, options)
             }
 
-            if (!finalSticker) {
-                await m.react('error')
-                return m.reply('ⓘ Error al procesar el sticker.')
+            if (!finalSticker?.length) {
+                finalSticker = await imageWebp(mediaBuffer, options)
             }
 
             await sock.sendMessage(m.chat.id, {
@@ -411,10 +502,10 @@ export default {
             }, { quoted: m.raw })
 
             await m.react('done')
-
         } catch (e) {
+            console.error('[sticker] Error al crear sticker:', e)
             await m.react('error')
-            m.reply(`ⓘ Error al crear sticker: ${e.message}`)
+            await m.reply('ⓘ No pude convertir ese archivo a sticker. Intenta con otra imagen, video o GIF.')
         }
     }
 }

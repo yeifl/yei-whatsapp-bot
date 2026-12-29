@@ -1,6 +1,14 @@
+import fs from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
 import { gifToMp4 } from './media/giftConverter.js'
 import { getYeiMention, getYeiParticipantName, resolveYeiJid } from './yeiMentions.js'
-import { renderYeiCard } from './yeiCard.js'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const ROLEPLAY_ASSETS_DIR = path.resolve(__dirname, '../assets/roleplay')
+
+// Recuerda el último GIF enviado por chat+categoría para no repetir dos veces seguidas
+const lastUsedByChat = new Map()
 
 const REQUEST_HEADERS = {
     'User-Agent': 'LelouchBot/1.0 (WhatsApp Roleplay)',
@@ -25,13 +33,34 @@ const NEKOS_BEST_SUPPORTED = new Set([
     'thumbsup', 'tickle', 'wag', 'wave', 'wink', 'yawn', 'yeet',
 ])
 
-function resolveNekosBestCategory({ nekosBest, otaku, waifu, nekos } = {}) {
-    for (const raw of [nekosBest, otaku, waifu, nekos]) {
+function resolveNekosBestCategory({ localCategory, nekosBest, otaku, waifu, nekos } = {}) {
+    for (const raw of [localCategory, nekosBest, otaku, waifu, nekos]) {
         if (!raw) continue
         const mapped = NEKOS_BEST_MAP[raw] || raw
         if (NEKOS_BEST_SUPPORTED.has(mapped)) return mapped
     }
     return null
+}
+
+function listLocalRoleplayGifs(category) {
+    if (!category) return []
+    const dir = path.join(ROLEPLAY_ASSETS_DIR, category)
+    if (!fs.existsSync(dir)) return []
+    return fs.readdirSync(dir)
+        .filter((f) => f.toLowerCase().endsWith('.mp4'))
+        .sort()
+        .map((f) => path.join(dir, f))
+}
+
+function pickLocalGif(chatId, category) {
+    const files = listLocalRoleplayGifs(category)
+    if (!files.length) return null
+    const key = `${chatId || 'global'}:${category}`
+    const last = lastUsedByChat.get(key)
+    const pool = files.length > 1 ? files.filter((f) => f !== last) : files
+    const chosen = pool[Math.floor(Math.random() * pool.length)]
+    lastUsedByChat.set(key, chosen)
+    return chosen
 }
 
 function buildProviderCandidates(endpoints = {}) {
@@ -80,7 +109,6 @@ function isSameUser(a, b) {
 
 export function resolveRoleplayActor(m) {
     // En chats privados con fromMe=true, m.sender.handler.js puede tomar remoteJid como sender.number.
-    // Por eso priorizamos la identidad del propio bot/cuenta cuando fromMe es true.
     const isFromMe = Boolean(m.raw?.key?.fromMe)
     const botRaw = m.bot?.number
         ? `${m.bot.number}@s.whatsapp.net`
@@ -129,37 +157,6 @@ export function resolveRoleplayTarget(m) {
     }
 }
 
-/**
- * Obtiene una URL de GIF anime probando nekos.best -> otakugifs -> nekos.life -> waifu.pics.
- */
-export async function fetchRoleplayGifUrl(endpoints = {}) {
-    const candidates = buildProviderCandidates(endpoints)
-    const failures = []
-
-    for (const candidate of candidates) {
-        try {
-            const res = await fetch(candidate.url, {
-                headers: REQUEST_HEADERS,
-                signal: AbortSignal.timeout(7000),
-            })
-            if (!res.ok) throw new Error(`HTTP ${res.status}`)
-            const json = await res.json()
-            const mediaUrl = candidate.extractUrl(json)
-            if (!mediaUrl || new URL(mediaUrl).protocol !== 'https:') {
-                throw new Error('Enlace inválido del proveedor.')
-            }
-            return mediaUrl
-        } catch (error) {
-            failures.push(`${candidate.name}: ${error.message}`)
-        }
-    }
-
-    if (failures.length) {
-        console.error('[yei-roleplay] No se pudo obtener GIF:', failures.join(' | '))
-    }
-    return null
-}
-
 function isGifBuffer(buffer, contentType = '', url = '') {
     const ct = String(contentType || '').toLowerCase()
     let pathname = ''
@@ -178,39 +175,43 @@ function getMediaKind(contentType = '', url = '') {
     return null
 }
 
-async function sendFallbackCard(m, sock, { label, title, recipient, body, caption, mentions, accent }) {
-    const card = renderYeiCard({
-        label: label || 'ROLEPLAY ANIME',
-        title: title || m.command || 'ACCIÓN',
-        recipient: recipient || '',
-        body: body || caption.replace(/\*/g, ''),
-        accent: accent || '#b78cff',
-    })
-    await sock.sendMessage(m.chat.id, {
-        image: card,
-        caption,
-        mentions,
-    }, m.raw ? { quoted: m.raw } : {})
-}
-
 /**
- * Envía una acción de roleplay estilo Kira:
- * GIF anime convertido a MP4 (libx264/yuv420p) con gifPlayback: true, caption y menciones.
- * Prueba todos los proveedores (API + descarga + conversión) antes de usar tarjeta de respaldo.
+ * Envía una acción de roleplay estilo Nekotina/Kira:
+ * 1) Selecciona al azar uno de los MP4 anime locales (preconvertidos, instantáneo, sin requerir FFmpeg).
+ * 2) Si faltara la carpeta local, consulta proveedores anime en vivo (nekos.best -> otakugifs -> nekos.life -> waifu.pics).
+ * 3) Nunca envía la tarjeta de respaldo: si todo falla, envía texto limpio con menciones.
  */
 export async function sendRoleplayAction(m, sock, options) {
     const {
-        gifEndpoints,
+        localCategory,
+        gifEndpoints = {},
         caption,
         mentions = [],
-        fallbackLabel = 'ROLEPLAY ANIME',
-        fallbackTitle = m.command,
-        fallbackRecipient = '',
-        fallbackBody = '',
-        accent = '#b78cff',
     } = options
 
-    const candidates = buildProviderCandidates(gifEndpoints)
+    const category = localCategory || resolveNekosBestCategory(gifEndpoints)
+    const quotedOpt = m.raw ? { quoted: m.raw } : {}
+
+    // 1. Banco local preconvertido a MP4 (funciona en PC y Termux sin depender de FFmpeg ni de APIs)
+    const localFile = pickLocalGif(m.chat?.id, category)
+    if (localFile) {
+        try {
+            const video = await fs.promises.readFile(localFile)
+            await sock.sendMessage(m.chat.id, {
+                video,
+                mimetype: 'video/mp4',
+                gifPlayback: true,
+                caption,
+                mentions,
+            }, quotedOpt)
+            return
+        } catch (error) {
+            console.error(`[yei-roleplay] Error enviando GIF local (${localFile}):`, error.message)
+        }
+    }
+
+    // 2. Respaldo en vivo por si faltan archivos locales
+    const candidates = buildProviderCandidates({ ...gifEndpoints, localCategory: category })
     const errors = []
 
     for (const candidate of candidates) {
@@ -232,8 +233,7 @@ export async function sendRoleplayAction(m, sock, options) {
             })
             if (!mediaRes.ok) throw new Error(`Descarga HTTP ${mediaRes.status}`)
             const buffer = Buffer.from(await mediaRes.arrayBuffer())
-            if (!buffer.length) throw new Error('Archivo vacío del proveedor.')
-            if (buffer.length > 10 * 1024 * 1024) throw new Error('El GIF supera el límite de 10 MB.')
+            if (!buffer.length) throw new Error('Archivo vacío.')
 
             const contentType = mediaRes.headers.get('content-type') || ''
             let media
@@ -247,14 +247,13 @@ export async function sendRoleplayAction(m, sock, options) {
                 media = buffer
             }
 
-            const payload = {
+            await sock.sendMessage(m.chat.id, {
                 ...(mediaKind === 'video'
                     ? { video: media, mimetype: 'video/mp4', gifPlayback: true }
                     : { image: media }),
                 caption,
                 mentions,
-            }
-            await sock.sendMessage(m.chat.id, payload, m.raw ? { quoted: m.raw } : {})
+            }, quotedOpt)
             return
         } catch (error) {
             errors.push(`${candidate.name}: ${error.message}`)
@@ -265,13 +264,9 @@ export async function sendRoleplayAction(m, sock, options) {
         console.error(`[yei-roleplay] Fallaron todos los proveedores para ${m.command}:`, errors.join(' | '))
     }
 
-    await sendFallbackCard(m, sock, {
-        label: fallbackLabel,
-        title: fallbackTitle,
-        recipient: fallbackRecipient,
-        body: fallbackBody,
-        caption,
+    // 3. Texto limpio (sin tarjeta de respaldo)
+    await sock.sendMessage(m.chat.id, {
+        text: caption,
         mentions,
-        accent,
-    })
+    }, quotedOpt)
 }
