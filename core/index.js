@@ -12,6 +12,18 @@ async function EventMessage(m) {
         case 'close':
             console.log(chalk.rgb(201, 54, 54)('Connection close:'), { ...m.data })
             break
+        case 'closed':
+            console.log(chalk.rgb(201, 54, 54)(`Sesión cerrada o expirada (código ${m.reasonCode ?? 'desconocido'}). Se limpió la sesión anterior; vuelve a iniciar el bot para vincular con QR o código de 8 dígitos.`))
+            break
+        case 'replaced':
+            console.log(chalk.yellow(`Otra conexión reemplazó esta sesión de WhatsApp (código ${m.reasonCode ?? 'desconocido'}).`))
+            break
+        case 'restart':
+            console.log(chalk.yellow(`Reconectando con WhatsApp (código ${m.reasonCode ?? 'desconocido'})...`))
+            break
+        case 'error':
+            console.log(chalk.rgb(201, 54, 54)(`Error de conexión con WhatsApp (código ${m.reasonCode ?? 'desconocido'}).`))
+            break
         case 'pairing': {
             if (m.event === 'qr-code') {
                 console.log(chalk.rgb(16, 61, 207)('qr code:'))
@@ -65,9 +77,15 @@ export class CoreI {
     Event() {
         this.fork.event.set('message', async (m) => {
             await EventMessage(m)
+            if (m?.type === 'closed' || m?.type === 'replaced') {
+                this.shuttingDown = true
+                await this.fork.stop().catch(() => {})
+                process.exit(0)
+            }
         })
 
         this.fork.event.set('exit', async ({ code, signal }) => {
+            if (this.shuttingDown) return
             console.log({ code, signal })
             await new Promise(resolve => setTimeout(resolve, 2000))
             await this.fork.start()

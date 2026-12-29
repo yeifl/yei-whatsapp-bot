@@ -118,7 +118,7 @@ export default {
                 .slice(0, 5)
                 .map((user, index) => `╵ ${index + 1}. ${user.name || 'Usuario'} — *${user.profile.messages || 0}* 💬`)
             return m.reply([
-                '╭○ *Ranking de Yei*',
+                '╭○ *Ranking de Lelouch*',
                 '*Monedas*',
                 ...byCoins,
                 '',

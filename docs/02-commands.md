@@ -1,4 +1,4 @@
-# Catálogo de Comandos de Yei
+# Catálogo de Comandos de Lelouch
 
 Este es el catálogo de comandos disponibles. Todos deben comenzar con `!`.
 

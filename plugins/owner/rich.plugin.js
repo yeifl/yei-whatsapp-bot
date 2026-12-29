@@ -49,13 +49,13 @@ export default {
             await m.react('wait')
 
             const rich = new sock.AIRich()
-            rich.setTitle('Yei Live Task Runner')
+            rich.setTitle('Lelouch Live Task Runner')
             rich.addText('✦ *PROCESAMIENTO PROGRESIVO*\n\n● Estado: =={En Ejecucion}==\n● Modo: Bucle continuo de actualizacion\n● Control: Usa !rich --stop para finalizar y eliminar.')
             rich.addProgressStatus('Iniciando secuencia de tareas (0%)...', {
                 id: 'status_bar',
                 isInProgress: true
             })
-            rich.setFooter('Yei Bot ╵ Meta AI Live Editor')
+            rich.setFooter('Lelouch Bot ╵ Meta AI Live Editor')
 
             const sent = await rich.send(chatId, {
                 quoted: m.raw,
@@ -103,7 +103,7 @@ export default {
             '● !rich --send  ╵ Inicia la tarea progresiva en bucle',
             '● !rich --stop  ╵ Detiene la tarea y borra el mensaje',
             '',
-            '_Yei Bot Task Engine_'
+            '_Lelouch Bot Task Engine_'
         ].join('\n')
 
         return m.reply(helpText)

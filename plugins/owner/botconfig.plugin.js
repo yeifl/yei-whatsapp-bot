@@ -196,7 +196,7 @@ export default {
             }
 
             return m.reply(
-                `╭○ *Configuración de Instancia (Yei Bot)*\n\n` +
+                `╭○ *Configuración de Instancia (Lelouch Bot)*\n\n` +
                 `— *Modo de Acceso:*\n` +
                 `╵ ✧ _.bconfig mode public/private_\n` +
                 `╵ ✧ _.bconfig private on/off_\n\n` +

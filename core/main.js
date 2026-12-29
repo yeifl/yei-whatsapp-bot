@@ -101,7 +101,7 @@ async function StartBot() {
                     const dateStr = new Date().toLocaleString('es-ES', { timeZone: 'America/Lima' })
 
                     await mainBot.sock.sendMessage(rootJid, {
-                        text: `✨ *Yei Bot conectado*\n● Sistema en línea.\n- Fecha: ${dateStr}\n- PID: ${process.pid}`
+                        text: `✨ *Lelouch Bot conectado*\n● Sistema en línea.\n- Fecha: ${dateStr}\n- PID: ${process.pid}`
                     })
                 } catch (err) {
                     console.error('Error al enviar la notificación de inicio:', err.message)

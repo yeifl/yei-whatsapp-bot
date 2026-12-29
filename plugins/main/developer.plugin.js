@@ -3,7 +3,7 @@ export default {
     command: true,
     usePrefix: true,
     case: ['creador', 'developer', 'creator'],
-    description: 'Muestra la informacion del creador de Yei Bot.',
+    description: 'Muestra la informacion del creador de Lelouch Bot.',
     category: 'main',
     usage: ['creador'],
     script: async (m, { sock }) => {
@@ -11,7 +11,7 @@ export default {
         try {
             await sock.sendMessage(m.chat.id, {
                 text: [
-                    '╭━━━ ✦ *YEI BOT* ✦ ━━━╮',
+                    '╭━━━ ✦ *LELOUCH BOT* ✦ ━━━╮',
                     '│ Creador: Yei',
                     '│ Repositorio:',
                     '│ https://github.com/yeifl/whatsapp-bot',

@@ -323,10 +323,10 @@ export default {
                     await sock.sendMessage(m.chat.id, {
                         mediaMenu: {
                             image: BANNER_URL,
-                            title: 'Yei Sub-Bot',
+                            title: 'Lelouch Sub-Bot',
                             subtitle: `+${targetNumber}`,
                             body: promptText,
-                            footer: 'Yei Bot / Baileys',
+                            footer: 'Lelouch Bot / Baileys',
                             buttons: [{ type: 'copy', text: 'Copiar Codigo', payload: rawCode }]
                         }
                     }, { quoted: m.raw })

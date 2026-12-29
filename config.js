@@ -29,7 +29,7 @@ global.font = {
 }
 
 global.config = {
-    name: "Yei",
+    name: "Lelouch",
     platform: 'android',
     prefixes: "!",
     saveHistory: true,

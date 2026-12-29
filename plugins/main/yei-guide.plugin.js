@@ -8,7 +8,7 @@ export default {
     script: async (m) => {
         await m.react('wait')
         const guide = [
-            '╭○ *Guía rápida de Yei*',
+            '╭○ *Guía rápida de Lelouch*',
             '',
             'Todos los comandos comienzan con *!*.',
             '',

@@ -1,6 +1,6 @@
 // Banco de preguntas de cultura general para !trivia (4 opciones, 30s, 50 monedas)
 export const TRIVIA_PREGUNTAS = [
-  { p: 'maikol es goat?', o: ['no', 'es la cabra', 'para nada', 'si'], r: 1 },
+  { p: 'Cr7 es goat?', o: ['no', 'es la cabra', 'para nada', 'si'], r: 1 },
   { p: '¿En qué año llegó el ser humano a la Luna por primera vez?', o: ['1965', '1969', '1972', '1959'], r: 1 },
   { p: '¿Cuál es la capital de Japón?', o: ['Seúl', 'Pekín', 'Tokio', 'Osaka'], r: 2 },
   { p: '¿Cuántos corazones tiene un pulpo?', o: ['1', '2', '3', '4'], r: 2 },

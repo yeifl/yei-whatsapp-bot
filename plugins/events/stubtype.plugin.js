@@ -311,7 +311,7 @@ async function renderAndSendIndividual(user, isWelcome, m, sock, settings, metad
     ctx.fillText(`${date} · ${countryName}`, cardX + 24, footY)
 
     ctx.textAlign = 'right'
-    ctx.fillText('Yei Bot', cardX + cardW - 24, footY)
+    ctx.fillText('Lelouch Bot', cardX + cardW - 24, footY)
     ctx.textAlign = 'left'
 
     const bannerBuffer = await canvas.toBuffer('image/jpeg')

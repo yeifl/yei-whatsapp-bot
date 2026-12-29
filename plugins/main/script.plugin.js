@@ -4,7 +4,7 @@ import got from 'got'
 export default {
     command: true, usePrefix: true,
     category: 'main', case: ['script', 'sc', 'aethero'],
-    description: 'Informacion del bot Yei y su repositorio.',
+    description: 'Informacion del bot Lelouch y su repositorio.',
     usage: ['script'],
     script: async (m, { sock }) => {
         await m.react('wait')
@@ -20,7 +20,7 @@ export default {
         try {
             const repoData = await got(`https://api.github.com/repos/${owner}/${repo}`, {
                 headers: {
-                    'User-Agent': 'Yei-WhatsApp-Bot',
+                    'User-Agent': 'Lelouch-WhatsApp-Bot',
                     'Accept': 'application/vnd.github.v3+json'
                 },
                 responseType: 'json',
@@ -39,7 +39,7 @@ export default {
         } catch {}
 
         const caption = [
-            `✦ *Yei Bot* ✦`,
+            `✦ *Lelouch Bot* ✦`,
             '',
             `- *Creador:* Yei`,
             `- *Repositorio:* github.com/${owner}/${repo}`,
@@ -62,7 +62,7 @@ export default {
         await sock.sendMessage(m.chat.id, {
             richLink: {
                 url: repoUrl,
-                title: 'Yei Bot — WhatsApp',
+                title: 'Lelouch Bot — WhatsApp',
                 description: 'Bot de WhatsApp modular con juegos, herramientas y comandos para grupos.',
                 text: caption,
                 banner: ogBannerUrl,

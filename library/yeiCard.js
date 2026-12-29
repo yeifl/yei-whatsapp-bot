@@ -66,7 +66,7 @@ export function renderYeiCard({ label, title, recipient, body, accent = '#8b7bff
     card.textAlign = 'left'
     card.fillStyle = accent
     card.font = 'bold 19px sans-serif'
-    card.fillText(`YEI BOT  /  ${String(label || 'DIVERSIÓN').toUpperCase()}`, 88, 88)
+    card.fillText(`LELOUCH BOT  /  ${String(label || 'DIVERSIÓN').toUpperCase()}`, 88, 88)
 
     card.fillStyle = '#f6f7fb'
     card.font = 'bold 50px sans-serif'

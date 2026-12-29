@@ -1,6 +1,6 @@
 # ADVERTENCIAS DE USO (Plugins de Owner)
 
-Yei incluye herramientas avanzadas que interactúan directamente con el protocolo de WhatsApp (Baileys). **El uso indebido de estos plugins puede resultar en el baneo permanente de tu número.**
+Lelouch incluye herramientas avanzadas que interactúan directamente con el protocolo de WhatsApp (Baileys). **El uso indebido de estos plugins puede resultar en el baneo permanente de tu número.**
 
 ## 1. `!rich` / Tareas Progresivas (Meta AI)
 Este plugin aprovecha la API de edición de Meta AI para crear bucles infinitos de edición en un mensaje. 

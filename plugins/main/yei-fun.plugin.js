@@ -1,5 +1,6 @@
 import { CHISTES, PIROPOS } from '../../library/yeiPhrases.data.js'
 import { RETOS, VERDADES } from '../../library/yeiTruthDare.data.js'
+import { RETOS_HOT, VERDADES_HOT } from '../../library/yeiTruthDareHot.data.js'
 import { getYeiMention, getYeiParticipantName, resolveYeiJid } from '../../library/yeiMentions.js'
 import { renderYeiCard } from '../../library/yeiCard.js'
 
@@ -85,19 +86,13 @@ export default {
             accent = isTruth ? '#42d392' : '#ff9f43'
             mentions = uniqueMentions(target.jid)
         } else if (command === 'vdhot') {
-            const prompts = [
-                'Verdad: ¿Qué detalle amable te parece atractivo en alguien?',
-                'Reto: Dedica un cumplido respetuoso a alguien (solo si ambos están cómodos).',
-                'Verdad: ¿Qué canción dedicarías en una cita?',
-                'Reto: Invita a alguien a un baile imaginario; puede pasar si quiere.',
-                'Verdad: ¿Qué cualidad valoras más en una relación?',
-                'Reto: Escribe una frase romántica de película, sin etiquetar a nadie.',
-                'Verdad: ¿Qué plan sencillo sería una cita perfecta para ti?',
-                'Reto: Manda un emoji que describa tu idea de romance.',
-            ]
-            const prompt = prompts[Math.floor(Math.random() * prompts.length)]
+            const isTruth = Math.random() < 0.5
+            const promptText = isTruth
+                ? VERDADES_HOT[Math.floor(Math.random() * VERDADES_HOT.length)]
+                : RETOS_HOT[Math.floor(Math.random() * RETOS_HOT.length)]
+            const prompt = `${isTruth ? 'Verdad' : 'Reto'}: ${promptText}`
             label = 'DINÁMICA COQUETA'
-            title = 'VERDAD O RETO'
+            title = isTruth ? 'VERDAD HOT' : 'RETO HOT'
             recipient = actor.name
             body = `${prompt}\n\nPuedes pasar sin explicar.`
             caption = `💗 ${actor.text}: *${prompt}*\nPuedes pasar sin explicar.`
@@ -149,7 +144,7 @@ export default {
         } else if (command === 'doxeo') {
             const target = mentioned[0] ? getUserInfo(m, mentioned[0]) : null
             const addresses = ['192.0.2.14', '192.0.2.47', '192.0.2.89', '192.0.2.120']
-            const places = ['Isla de los Memes', 'Ciudad Pixel', 'Villa Unicornio', 'Planeta Yei']
+            const places = ['Isla de los Memes', 'Ciudad Pixel', 'Villa Unicornio', 'Planeta Lelouch']
             const devices = ['un tostador inteligente', 'una patineta voladora', 'un microondas gamer', 'un teléfono de cartón']
             label = 'BROMA FICTICIA'
             title = 'DOXEO DE BROMA'

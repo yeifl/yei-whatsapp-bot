@@ -79,7 +79,7 @@ export default {
                         image: mainApp.icon || 'https://files.catbox.moe/obz4b4.jpg',
                         title: 'Appteka Store',
                         body: `Resultados para: *${query}*\n\nEl primer resultado (${mainApp.title}) ya fue enviado.\nSelecciona otra opcion de la lista si lo deseas.`,
-                        footer: 'Yei Bot',
+                        footer: 'Lelouch Bot',
                         buttons: [
                             {
                                 type: 'list',

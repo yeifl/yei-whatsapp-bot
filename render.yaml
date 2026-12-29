@@ -1,12 +1,12 @@
 services:
   - type: worker
-    name: yei-whatsapp-bot
+    name: lelouch-whatsapp-bot
     runtime: docker
     plan: starter
     dockerfilePath: ./Dockerfile
     dockerContext: .
     autoDeploy: true
     disk:
-      name: yei-storage
+      name: lelouch-storage
       mountPath: /app/storage
       sizeGB: 1

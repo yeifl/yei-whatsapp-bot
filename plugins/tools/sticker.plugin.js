@@ -3,7 +3,7 @@ import crypto from 'crypto'
 import { Canvas } from '@napi-rs/canvas'
 import { imageWebp, videoWebp, stickerWebp } from '../../library/media/mediaConverter.js'
 
-const DEFAULTS = { packname: 'Yei Bot', author: 'Yei' }
+const DEFAULTS = { packname: 'Lelouch Bot', author: 'Yei' }
 
 const MAX_SECONDS = 60
 const AUDIO_STICKER_SECONDS = 5

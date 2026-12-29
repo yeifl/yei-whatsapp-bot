@@ -1,4 +1,5 @@
 import { getYeiProfile, getYeiUser } from '../../library/yeiProfile.js'
+import { sendRoleplayAction } from '../../library/yeiRoleplay.js'
 
 const SHOP = [
     ['novato', '🌱 Novato VIP', 150],
@@ -16,7 +17,7 @@ export default {
     case: ['perfil', 'profile', 'daily', 'diario', 'apostar', 'bet', 'robar', 'casarse', 'divorciarse', 'tienda', 'shop', 'comprar', 'buy'],
     description: 'Perfil, economía, recompensas diarias, tienda y relaciones divertidas.',
     usage: ['perfil [@usuario]', 'daily', 'apostar <cantidad|todo>', 'robar @usuario', 'tienda', 'comprar <id>', 'casarse @usuario', 'divorciarse'],
-    script: async (m) => {
+    script: async (m, { sock }) => {
         await m.react('wait')
 
         const command = String(m.command || '').toLowerCase()
@@ -45,7 +46,7 @@ export default {
             const activeTitle = SHOP.find(([id]) => id === target.title)?.[1] || 'Sin título'
             const displayName = mentioned ? targetUser.name || mentioned.split('@')[0] : m.sender.name
             return m.reply([
-                '╭○ *Perfil de Yei*',
+                '╭○ *Perfil de Lelouch*',
                 `╵ 👤 ${displayName}`,
                 `╵ 🪙 Monedas: *${target.coins}*`,
                 `╵ ⭐ Nivel: *${target.level}* · 🏅 ${rank}`,
@@ -119,8 +120,20 @@ export default {
             if (profile.partner || partner.partner) return m.reply('ⓘ Una de las dos personas ya tiene una pareja registrada.')
             profile.partner = mentioned
             partner.partner = userId
+            const autor = `@${userId.split('@')[0]}`
+            const objetivo = `@${mentioned.split('@')[0]}`
+            await sendRoleplayAction(m, sock, {
+                gifEndpoints: { waifu: 'handhold', otaku: 'love', nekos: 'kiss' },
+                caption: `💍 *¡QUE VIVAN LOS NOVIOS!* ${autor} se casó con ${objetivo} 🎉🥂\n✨ _Matrimonio registrado en sus perfiles (!perfil)._`,
+                mentions: [userId, mentioned],
+                fallbackLabel: 'BODA ANIME',
+                fallbackTitle: 'CASARSE',
+                fallbackRecipient: `${m.sender.name || 'Usuario'} + ${(await getYeiUser(mentioned)).name || 'Pareja'}`,
+                fallbackBody: '💍 ¡Que vivan los novios! Matrimonio registrado en sus perfiles (!perfil).',
+                accent: '#f472b6',
+            })
             await m.react('done')
-            return m.reply(`💍 ¡Que vivan los novios! @${userId.split('@')[0]} y @${mentioned.split('@')[0]} ahora aparecen como pareja en sus perfiles.`, { mentions: [userId, mentioned] })
+            return
         }
 
         if (command === 'divorciarse') {
@@ -129,14 +142,26 @@ export default {
             const formerProfile = await getYeiProfile(formerPartner)
             if (formerProfile.partner === userId) formerProfile.partner = null
             profile.partner = null
+            const autor = `@${userId.split('@')[0]}`
+            const objetivo = `@${formerPartner.split('@')[0]}`
+            await sendRoleplayAction(m, sock, {
+                gifEndpoints: { waifu: 'cry', otaku: 'cry', nekos: 'slap' },
+                caption: `💔 *DRAMA TOTAL:* ${autor} se divorció de ${objetivo} y firmó los papeles 📄😭\n📝 _Ahora ambos vuelven a estar solteros en !perfil._`,
+                mentions: [userId, formerPartner],
+                fallbackLabel: 'DRAMA TOTAL',
+                fallbackTitle: 'DIVORCIARSE',
+                fallbackRecipient: m.sender.name || 'Usuario',
+                fallbackBody: '💔 Ahora ambos vuelven a estar solteros en !perfil.',
+                accent: '#94a3b8',
+            })
             await m.react('done')
-            return m.reply(`💔 Se eliminó la relación de broma con @${formerPartner.split('@')[0]}.`, { mentions: [formerPartner] })
+            return
         }
 
         if (command === 'tienda' || command === 'shop') {
             const list = SHOP.map(([id, name, price]) => `╵ \`${id}\` — ${name} — *${price}* 🪙`).join('\n')
             await m.react('done')
-            return m.reply(`╭○ *Tienda Yei*\n${list}\n╰╶╴──────╶╴◯\nCompra con \`!comprar <id>\`.`)
+            return m.reply(`╭○ *Tienda Lelouch*\n${list}\n╰╶╴──────╶╴◯\nCompra con \`!comprar <id>\`.`)
         }
 
         if (command === 'comprar' || command === 'buy') {

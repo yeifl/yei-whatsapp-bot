@@ -86,7 +86,7 @@ function createMenuCard({ name, role, commandCount, categoryCount, uptime }) {
     ctx.textAlign = 'left'
     ctx.fillStyle = accent
     ctx.font = 'bold 20px sans-serif'
-    ctx.fillText('YEI BOT  /  WHATSAPP ASSISTANT', 78, 93)
+    ctx.fillText('LELOUCH BOT  /  WHATSAPP ASSISTANT', 78, 93)
 
     ctx.fillStyle = '#f5fbff'
     ctx.font = 'bold 82px sans-serif'
@@ -219,11 +219,11 @@ export default {
 
             await sock.sendMessage(m.chat.id, {
                 image: card,
-                caption: '✨ *Yei Bot* · Catálogo de comandos\nEscribe `!menu` cuando quieras volver a consultar esta guía.',
+                caption: '✨ *Lelouch Bot* · Catálogo de comandos\nEscribe `!menu` cuando quieras volver a consultar esta guía.',
             })
 
             const menuText = [
-                '╭━━━ ✦ *MENÚ DE YEI* ✦ ━━━╮',
+                '╭━━━ ✦ *MENÚ DE LELOUCH* ✦ ━━━╮',
                 ...sections.map((section) => [
                     `\n┏━━━ ✧ *${section.title.toUpperCase()}*`,
                     ...section.rows,

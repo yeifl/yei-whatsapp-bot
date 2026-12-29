@@ -1,5 +1,5 @@
 {
-  "name": "yei-whatsapp-bot",
+  "name": "lelouch-whatsapp-bot",
   "version": "1.0.0",
   "description": "Framework Event-Driven modular para bots de WhatsApp (Node.js ≥22.13) con aislamiento de procesos y pipeline de handlers encadenados.",
   "type": "module",

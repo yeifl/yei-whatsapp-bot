@@ -6,7 +6,7 @@ La configuración general del bot se maneja en `config.js`. En el primer inicio 
 
 | Propiedad | Descripción | Valor por defecto |
 | :--- | :--- | :--- |
-| `name` | Nombre del bot que aparecerá en los mensajes. | "Yei" |
+| `name` | Nombre del bot que aparecerá en los mensajes. | "Lelouch" |
 | `prefixes` | Caracteres aceptados como prefijo para comandos. | "!" |
 | `saveHistory` | Guarda el historial de mensajes en HyperDB para funciones como Dump. | `true` |
 | `humanizer` | Si es `true`, `m.reply` simula estar escribiendo. Si es `false`, usa la interfaz interactiva. | `false` |

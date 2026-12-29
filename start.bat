@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title Yei Bot - WhatsApp
+title Lelouch Bot - WhatsApp
 cd /d "%~dp0"
 
 echo ========================================
-echo          Iniciando Yei Bot...
+echo          Iniciando Lelouch Bot...
 echo ========================================
 echo.
 

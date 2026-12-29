@@ -112,7 +112,7 @@ async function StartBot(object) {
     if (!object.connectType) object.connectType = 'qr-code'
     await fs.mkdir(object.folderPath, { recursive: true })
 
-    let { state, saveCreds } = await useHyperDBAuthState(object.sessionName || 'main')
+    let { state, saveCreds, close: closeAuth } = await useHyperDBAuthState(object.sessionName || 'main')
     const keyStore = makeCacheableSignalKeyStore(
         state.keys,
         pino({ level: 'fatal' }).child({ level: 'fatal' })
@@ -235,6 +235,7 @@ async function StartBot(object) {
                 DisconnectReason.unavailableService,
                 DisconnectReason.timedOut
             ].includes(reason)) {
+                closeAuth()
                 object.events.emit('connection', { type: 'restart', reasonCode: reason })
                 object.resolve(null)
             } else if ([
@@ -245,16 +246,25 @@ async function StartBot(object) {
             ].includes(reason)) {
                 sock.ev.removeAllListeners()
                 sock.end(undefined)
+                closeAuth()
                 object.events.emit('connection', { type: 'closed', reasonCode: reason })
                 const exists = await fs.access(object.folderPath).then(() => true).catch(() => false)
-                if (exists) await fs.rm(object.folderPath, { recursive: true, force: true })
+                if (exists) {
+                    try {
+                        await fs.rm(object.folderPath, { recursive: true, force: true })
+                    } catch (rmErr) {
+                        console.warn(`[auth] No se pudo limpiar la sesión automáticamente (${rmErr.code || rmErr.message}). Cierra el bot y borra storage/creds/main/.`)
+                    }
+                }
                 object.resolve(null)
             } else if (reason === DisconnectReason.connectionReplaced) {
                 object.events.emit('connection', { type: 'replaced', reasonCode: reason })
                 sock.ev.removeAllListeners()
                 sock.end(undefined)
+                closeAuth()
                 object.resolve(null)
             } else {
+                closeAuth()
                 object.events.emit('connection', {
                     type: 'error',
                     reasonCode: reason,

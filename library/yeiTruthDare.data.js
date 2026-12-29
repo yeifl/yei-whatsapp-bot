@@ -7,7 +7,7 @@ export const VERDADES = [
   '¿Cuál es la mentira más grande que has dicho para salir de un plan?',
   '¿A quién de este grupo le confiarías un secreto que nadie más sabe?',
   '¿Cuál ha sido tu momento más vergonzoso frente a alguien que te gustaba?',
-  '¿Alguna vez te has quedado viendo el perfil de alguien y diste like por accidente?',
+  '¿Alguna vez te masturbaste?',
   '¿Qué es lo más raro que has buscado en Google esta semana?',
   '¿Has fingido estar dormido/a solo para no contestar un mensaje?',
   '¿Cuál es tu canción culposa favorita que escuchas en secreto?',

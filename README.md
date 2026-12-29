@@ -1,4 +1,4 @@
-# 🤖 Yei Bot
+# 🤖 Lelouch Bot
 
 > ✨ Un bot de WhatsApp modular y divertido, construido con **Node.js 22.13+**, **Baileys v7** y plugins con recarga automática.
 
@@ -112,14 +112,14 @@ npm run check
 
 ```bash
 termux-wake-lock
-tmux new -s yei
+tmux new -s lelouch
 npm start
 ```
 
 3. Para dejarlo corriendo en segundo plano, pulsa `Ctrl+B` y luego `D`. Para volver a la sesión:
 
 ```bash
-tmux attach -t yei
+tmux attach -t lelouch
 ```
 
 Pulsa `Ctrl+C` dentro de la sesión para detener el bot. Android todavía puede cerrar Termux por ahorro de batería; permite la actividad en segundo plano desde los ajustes del teléfono.
@@ -332,7 +332,7 @@ export default {
 
 ## 🛠️ Solución de problemas frecuentes
 
-- **WhatsApp muestra `401` o la sesión se cierra:** detén el bot y elimina la sesión principal (`storage/creds/main/`); luego inicia `npm start` y vuelve a vincular con QR o código. En Termux puedes usar `rm -rf storage/creds/main`. Esa es la ruta de Yei; `database/auth_session/` pertenece a otra versión del bot.
+- **WhatsApp muestra `401` o la sesión se cierra:** detén el bot y elimina la sesión principal (`storage/creds/main/`); luego inicia `npm start` y vuelve a vincular con QR o código. En Termux puedes usar `rm -rf storage/creds/main`. Esa es la ruta de Lelouch; `database/auth_session/` pertenece a otra versión del bot.
 - **Termux no muestra un QR que puedas escanear:** elige la vinculación con código de 8 dígitos. En WhatsApp abre **Dispositivos vinculados → Vincular con el número de teléfono**.
 - **Los comandos no responden:** usa el prefijo `!` y revisa `!menu`. En los comandos de moderación, confirma que quien los ejecuta sea administrador y que el bot también tenga permisos de administrador cuando corresponda.
 - **Fallan las conversiones de stickers, audio o video:** comprueba FFmpeg con `ffmpeg -version` y vuelve a ejecutar `npm run check`.

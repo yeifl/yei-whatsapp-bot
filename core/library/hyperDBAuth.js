@@ -87,7 +87,18 @@ export const useHyperDBAuthState = async (sessionName = 'main') => {
         setCredsStmt.run(JSON.stringify(creds, BufferJSON.replacer))
     }
 
+    let closed = false
+
+    const close = () => {
+        if (closed) return
+        closed = true
+        try {
+            db.close()
+        } catch {}
+    }
+
     const saveCreds = () => {
+        if (closed) return
         try {
             setCredsStmt.run(JSON.stringify(creds, BufferJSON.replacer))
         } catch {}
@@ -99,6 +110,7 @@ export const useHyperDBAuthState = async (sessionName = 'main') => {
             keys: {
                 get: (type, ids) => {
                     const data = {}
+                    if (closed) return data
                     for (const id of ids) {
                         try {
                             const row = getKeyStmt.get(type, String(id))
@@ -110,6 +122,7 @@ export const useHyperDBAuthState = async (sessionName = 'main') => {
                     return data
                 },
                 set: (data) => {
+                    if (closed) return
                     db.exec('BEGIN TRANSACTION')
                     try {
                         for (const category in data) {
@@ -124,11 +137,12 @@ export const useHyperDBAuthState = async (sessionName = 'main') => {
                         }
                         db.exec('COMMIT')
                     } catch {
-                        db.exec('ROLLBACK')
+                        try { db.exec('ROLLBACK') } catch {}
                     }
                 }
             }
         },
-        saveCreds
+        saveCreds,
+        close
     }
 }
