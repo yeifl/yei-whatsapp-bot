@@ -33,10 +33,18 @@ if command -v termux-wake-lock >/dev/null 2>&1; then
   termux-wake-lock || true
 fi
 
-# Instalar dependencias si faltan
-if [ ! -f "node_modules/@whiskeysockets/baileys/package.json" ]; then
+# Comprobar todas las dependencias requeridas, incluso tras actualizar el proyecto.
+if ! command -v npm >/dev/null 2>&1; then
+  echo "[ERROR] npm no esta instalado. Instala nodejs en Termux."
+  exit 1
+fi
+if ! npm ls --depth=0 --omit=optional >/dev/null 2>&1; then
   echo "[INFO] Instalando dependencias (puede tardar unos minutos en celular)..."
   npm install --no-audit --no-fund
+fi
+
+if ! node --input-type=module -e "import('@napi-rs/canvas').catch(() => process.exit(1))" >/dev/null 2>&1; then
+  echo "[AVISO] Canvas no esta disponible. Los comandos de texto seguiran funcionando."
 fi
 
 # Ejecutar directo si se pasa --direct
@@ -48,6 +56,7 @@ fi
 if command -v tmux >/dev/null 2>&1 && [ -z "${TMUX:-}" ]; then
   if tmux has-session -t lelouch 2>/dev/null; then
     echo "[INFO] Ya existe una sesion 'lelouch'. Conectando..."
+    echo "       Si actualizaste el bot, reinicia su proceso dentro de esa sesion."
     exec tmux attach -t lelouch
   else
     echo "[INFO] Iniciando en sesion persistente tmux 'lelouch'..."

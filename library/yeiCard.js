@@ -1,4 +1,4 @@
-import { Canvas } from '@napi-rs/canvas'
+import { Canvas } from './canvas.js'
 
 function wrapText(ctx, text, maxWidth) {
     const lines = []

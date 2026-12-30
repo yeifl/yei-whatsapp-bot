@@ -1,36 +1,13 @@
+import { loadConfiguredFonts } from '../../library/fontCache.js'
 // ./plugins/main/ping.plugin.js
 import { performance } from 'perf_hooks'
-import { Canvas, GlobalFonts } from '@napi-rs/canvas'
-import got from 'got'
-import fs from 'fs'
-import path from 'path'
+import { Canvas, canvasAvailable } from '../../library/canvas.js'
 
-let pingFontsLoaded = false
 async function loadPingFonts() {
-    if (pingFontsLoaded) return true
-    const tempDir = path.join(process.cwd(), 'storage', 'temp')
-    if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true })
-
-    const fonts = [
+    return loadConfiguredFonts([
         { name: 'RalewayExtraBold', url: global.font?.Raleway?.ExtraBold, file: 'Raleway-ExtraBold.ttf' },
-        { name: 'MontserratItalic', url: global.font?.Montserrat?.Italic, file: 'Montserrat-LightItalic.ttf' }
-    ]
-
-    try {
-        for (const f of fonts) {
-            if (!f.url) continue
-            const fPath = path.join(tempDir, f.file)
-            if (!fs.existsSync(fPath)) {
-                const fontData = await got(f.url, { timeout: { request: 10000 } }).buffer()
-                fs.writeFileSync(fPath, fontData)
-            }
-            GlobalFonts.registerFromPath(fPath, f.name)
-        }
-        pingFontsLoaded = true
-    } catch (e) {
-        console.error('[ping] Font error:', e.message)
-    }
-    return pingFontsLoaded
+        { name: 'MontserratItalic', url: global.font?.Montserrat?.Italic, file: 'Montserrat-LightItalic.ttf' },
+    ])
 }
 
 export default {
@@ -43,11 +20,12 @@ export default {
         const t0 = performance.now()
         await m.react('wait')
         const latency = (performance.now() - t0).toFixed(0)
+        if (!canvasAvailable) return m.reply(`🏓 Latencia de reacción: ${latency} ms.`)
 
         const ms = parseInt(latency)
         const statusColor = ms < 200 ? '#10b981' : ms < 500 ? '#f59e0b' : '#ef4444'
 
-        await loadPingFonts()
+        const pingFontsLoaded = await loadPingFonts()
         const fBold = pingFontsLoaded ? 'RalewayExtraBold, sans-serif' : 'sans-serif'
 
         const W = 850, H = 340

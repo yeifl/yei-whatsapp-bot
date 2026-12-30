@@ -3,7 +3,7 @@ import { spawn } from 'child_process'
 import fs from 'fs/promises'
 import path from 'path'
 import webp from 'node-webpmux'
-import { Canvas, loadImage } from '@napi-rs/canvas'
+import { Canvas, loadImage } from '../../library/canvas.js'
 import { generateWAMessageContent } from '@whiskeysockets/baileys'
 import { getFFmpegPath } from '../../library/media/ffmpegResolver.js'
 

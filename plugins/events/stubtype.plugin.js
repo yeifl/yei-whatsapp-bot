@@ -1,10 +1,9 @@
+import { loadConfiguredFonts } from '../../library/fontCache.js'
 // ./plugins/main/stubtype.plugin.js
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import moment from 'moment-timezone'
-import { Canvas, loadImage, GlobalFonts } from '@napi-rs/canvas'
+import { Canvas, loadImage, canvasAvailable } from '../../library/canvas.js'
 import got from 'got'
-import fs from 'fs'
-import path from 'path'
 
 global.TIMEZONES = { 'AF': 'Asia/Kabul', 'AL': 'Europe/Tirane', 'DZ': 'Africa/Algiers', 'AD': 'Europe/Andorra', 'AO': 'Africa/Luanda', 'AR': 'America/Argentina/Buenos_Aires', 'AM': 'Asia/Yerevan', 'AU': 'Australia/Sydney', 'AT': 'Europe/Vienna', 'AZ': 'Asia/Baku', 'BH': 'Asia/Bahrain', 'BD': 'Asia/Dhaka', 'BY': 'Europe/Minsk', 'BE': 'Europe/Brussels', 'BZ': 'America/Belize', 'BJ': 'Africa/Porto-Novo', 'BO': 'America/La_Paz', 'BR': 'America/Sao_Paulo', 'BG': 'Europe/Sofia', 'CA': 'America/Toronto', 'CL': 'America/Santiago', 'CN': 'Asia/Shanghai', 'CO': 'America/Bogota', 'CR': 'America/Costa_Rica', 'CU': 'America/Havana', 'CY': 'Asia/Nicosia', 'CZ': 'Europe/Prague', 'DK': 'Europe/Copenhagen', 'DO': 'America/Santo_Domingo', 'EC': 'America/Guayaquil', 'EG': 'Africa/Cairo', 'SV': 'America/El_Salvador', 'EE': 'Europe/Tallinn', 'FI': 'Europe/Helsinki', 'FR': 'Europe/Paris', 'DE': 'Europe/Berlin', 'GR': 'Europe/Athens', 'GT': 'America/Guatemala', 'HN': 'America/Tegucigalpa', 'HK': 'Asia/Hong_Kong', 'HU': 'Europe/Budapest', 'IS': 'Atlantic/Reykjavik', 'IN': 'Asia/Kolkata', 'ID': 'Asia/Jakarta', 'IR': 'Asia/Tehran', 'IQ': 'Asia/Baghdad', 'IE': 'Europe/Dublin', 'IL': 'Asia/Jerusalem', 'IT': 'Europe/Rome', 'JP': 'Asia/Tokyo', 'KZ': 'Asia/Almaty', 'KE': 'Africa/Nairobi', 'KR': 'Asia/Seoul', 'KW': 'Asia/Kuwait', 'LV': 'Europe/Riga', 'LB': 'Asia/Beirut', 'LY': 'Africa/Tripoli', 'LT': 'Europe/Vilnius', 'LU': 'Europe/Luxembourg', 'MY': 'Asia/Kuala_Lumpur', 'MX': 'America/Mexico_City', 'MA': 'Africa/Casablanca', 'NL': 'Europe/Amsterdam', 'NZ': 'Pacific/Auckland', 'NI': 'America/Managua', 'NG': 'Africa/Lagos', 'NO': 'Europe/Oslo', 'PK': 'Asia/Karachi', 'PA': 'America/Panama', 'PY': 'America/Asuncion', 'PE': 'America/Lima', 'PH': 'Asia/Manila', 'PL': 'Europe/Warsaw', 'PT': 'Europe/Lisbon', 'PR': 'America/Puerto_Rico', 'QA': 'Asia/Qatar', 'RO': 'Europe/Bucharest', 'RU': 'Europe/Moscow', 'SA': 'Asia/Riyadh', 'SN': 'Africa/Dakar', 'RS': 'Europe/Belgrade', 'SG': 'Asia/Singapore', 'ZA': 'Africa/Johannesburg', 'ES': 'Europe/Madrid', 'SE': 'Europe/Stockholm', 'CH': 'Europe/Zurich', 'TH': 'Asia/Bangkok', 'TN': 'Africa/Tunis', 'TR': 'Europe/Istanbul', 'UA': 'Europe/Kyiv', 'AE': 'Asia/Dubai', 'GB': 'Europe/London', 'US': 'America/New_York', 'UY': 'America/Montevideo', 'VE': 'America/Caracas', 'VN': 'Asia/Ho_Chi_Minh', 'YE': 'Asia/Aden', 'ZW': 'Africa/Harare' }
 
@@ -37,32 +36,12 @@ function getUserLocation(jid) {
 
 let fontsLoaded = false
 async function initFonts() {
-    if (fontsLoaded) return true
-    const tempDir = path.join(process.cwd(), 'storage', 'temp')
-    if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true })
-
-    const fontsToLoad = [
+    fontsLoaded = await loadConfiguredFonts([
         { name: 'NotoSansBold', url: global.font?.NotoSans?.Bold, file: 'NotoSans-Bold.ttf' },
         { name: 'AntonRegular', url: global.font?.Anton?.Regular, file: 'Anton-Regular.ttf' },
-        { name: 'NunitoSans', url: global.font?.NunitoSans?.Bold, file: 'NunitoSans-Bold.ttf' }
-    ]
-
-    try {
-        for (const f of fontsToLoad) {
-            if (!f.url) continue
-            const fontPath = path.join(tempDir, f.file)
-            if (!fs.existsSync(fontPath)) {
-                const fontData = await got(f.url, { timeout: { request: 10000 } }).buffer()
-                fs.writeFileSync(fontPath, fontData)
-            }
-            if (fs.existsSync(fontPath)) GlobalFonts.registerFromPath(fontPath, f.name)
-        }
-        fontsLoaded = true
-        return true
-    } catch (e) {
-        console.error('Font Error:', e)
-        return false
-    }
+        { name: 'NunitoSans', url: global.font?.NunitoSans?.Bold, file: 'NunitoSans-Bold.ttf' },
+    ])
+    return fontsLoaded
 }
 
 const downloadImg = async (url) => {
@@ -115,6 +94,10 @@ const FALLBACK_IMG = 'https://files.catbox.moe/obz4b4.jpg'
 const eventQueue = new Map()
 
 async function renderAndSendIndividual(user, isWelcome, m, sock, settings, metadata) {
+    if (!canvasAvailable) {
+        const text = isWelcome ? `👋 Bienvenido @${user.split('@')[0]}.` : `👋 Hasta pronto @${user.split('@')[0]}.`
+        return sock.sendMessage(m.chat.id, { text, mentions: [user] })
+    }
     const { timeZone, countryName } = getUserLocation(user)
     const date = moment().tz(timeZone).format('DD/MM/YYYY · HH:mm')
     

@@ -1,7 +1,7 @@
 // ./library/builders/richLink.builder.js
 import crypto from 'crypto'
 import https from 'https'
-import { Canvas, loadImage } from '@napi-rs/canvas'
+import { Canvas, loadImage } from '../canvas.js'
 
 async function uploadMmsLinkThumbnail(sock, buffer) {
     const mediaKey = crypto.randomBytes(32)

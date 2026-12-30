@@ -5,7 +5,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { spawn } from 'child_process'
-import { Canvas, loadImage } from '@napi-rs/canvas'
+import { Canvas, loadImage } from '../canvas.js'
 import { getFFmpegPath } from './ffmpegResolver.js'
 
 const ffmpegBinary = getFFmpegPath()

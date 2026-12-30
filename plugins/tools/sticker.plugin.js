@@ -1,6 +1,6 @@
 // ./plugins/tools/sticker.plugin.js
 import crypto from 'crypto'
-import { Canvas } from '@napi-rs/canvas'
+import { Canvas } from '../../library/canvas.js'
 import { imageWebp, videoWebp, stickerWebp } from '../../library/media/mediaConverter.js'
 
 const DEFAULTS = { packname: 'Lelouch Bot', author: 'Yei' }

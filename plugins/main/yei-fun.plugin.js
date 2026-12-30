@@ -3,6 +3,7 @@ import { RETOS, VERDADES } from '../../library/yeiTruthDare.data.js'
 import { RETOS_HOT, VERDADES_HOT } from '../../library/yeiTruthDareHot.data.js'
 import { getYeiMention, getYeiParticipantName, resolveYeiJid } from '../../library/yeiMentions.js'
 import { renderYeiCard } from '../../library/yeiCard.js'
+import { canvasAvailable } from '../../library/canvas.js'
 
 function getUserInfo(m, jid, fallback = 'Usuario') {
     const name = getYeiParticipantName(m, jid) || fallback
@@ -160,6 +161,7 @@ export default {
             mentions = uniqueMentions(target?.jid)
         }
 
+        if (!canvasAvailable) return m.reply(caption, { mentions })
         try {
             const image = renderYeiCard({ label, title, recipient, body, accent })
             await sock.sendMessage(m.chat.id, {

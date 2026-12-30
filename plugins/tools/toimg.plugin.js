@@ -1,5 +1,5 @@
 // ./plugins/tools/toimg.plugin.js
-import { Canvas, loadImage } from '@napi-rs/canvas'
+import { Canvas, loadImage } from '../../library/canvas.js'
 import webp from 'node-webpmux'
 import { generateWAMessageContent } from '@whiskeysockets/baileys'
 

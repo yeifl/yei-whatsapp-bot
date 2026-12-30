@@ -44,6 +44,9 @@ export default {
                 })
             }
         } catch (e) {
+            if (e?.code === 'CANVAS_UNAVAILABLE') {
+                return this.reply('ⓘ Los gráficos no están disponibles en este dispositivo. Revisa la instalación de Canvas.')
+            }
             const is428 = e?.output?.statusCode === 428 
                 || e?.output?.payload?.statusCode === 428 
                 || e?.message?.includes('Connection Closed') 

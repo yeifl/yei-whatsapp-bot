@@ -1,31 +1,16 @@
+import { loadConfiguredFonts } from '../../library/fontCache.js'
 // ./plugins/tools/plugin.plugin.js
-import { Canvas, GlobalFonts } from '@napi-rs/canvas'
+import { Canvas } from '../../library/canvas.js'
 import got from 'got'
 import fs from 'fs'
 import path from 'path'
 
 let fontsReady = false
 async function initFonts() {
-    if (fontsReady) return true
-    const tempDir = path.join(process.cwd(), 'storage', 'temp')
-    fs.mkdirSync(tempDir, { recursive: true })
-    const list = [
+    fontsReady = await loadConfiguredFonts([
         { name: 'AntonRegular', url: global.font?.Anton?.Regular, file: 'Anton-Regular.ttf' },
-        { name: 'NunitoSans', url: global.font?.NunitoSans?.Bold, file: 'NunitoSans-Bold.ttf' }
-    ]
-    try {
-        for (const f of list) {
-            const fontPath = path.join(tempDir, f.file)
-            if (!fs.existsSync(fontPath)) {
-                if (!f.url) continue
-                fs.writeFileSync(fontPath, await got(f.url, { timeout: { request: 10000 } }).buffer())
-            }
-            if (fs.existsSync(fontPath)) GlobalFonts.registerFromPath(fontPath, f.name)
-        }
-        fontsReady = true
-    } catch (e) {
-        console.error('[plugin] fuentes:', e.message)
-    }
+        { name: 'NunitoSans', url: global.font?.NunitoSans?.Bold, file: 'NunitoSans-Bold.ttf' },
+    ])
     return fontsReady
 }
 

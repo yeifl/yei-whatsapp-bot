@@ -1,5 +1,5 @@
 import path from 'path'
-import { Canvas } from '@napi-rs/canvas'
+import { Canvas } from '../../library/canvas.js'
 import { countTotalCommands, inspectPlugins } from '../../library/pluginInspector.js'
 import { getYeiProfile } from '../../library/yeiProfile.js'
 

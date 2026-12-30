@@ -213,12 +213,14 @@ export async function sendRoleplayAction(m, sock, options) {
     // 2. Respaldo en vivo por si faltan archivos locales
     const candidates = buildProviderCandidates({ ...gifEndpoints, localCategory: category })
     const errors = []
+    const deadline = AbortSignal.timeout(18000)
 
     for (const candidate of candidates) {
+        if (deadline.aborted) break
         try {
             const apiRes = await fetch(candidate.url, {
                 headers: REQUEST_HEADERS,
-                signal: AbortSignal.timeout(7000),
+                signal: AbortSignal.any([deadline, AbortSignal.timeout(7000)]),
             })
             if (!apiRes.ok) throw new Error(`API HTTP ${apiRes.status}`)
             const json = await apiRes.json()
@@ -229,7 +231,7 @@ export async function sendRoleplayAction(m, sock, options) {
 
             const mediaRes = await fetch(mediaUrl, {
                 headers: REQUEST_HEADERS,
-                signal: AbortSignal.timeout(12000),
+                signal: AbortSignal.any([deadline, AbortSignal.timeout(12000)]),
             })
             if (!mediaRes.ok) throw new Error(`Descarga HTTP ${mediaRes.status}`)
             const buffer = Buffer.from(await mediaRes.arrayBuffer())
