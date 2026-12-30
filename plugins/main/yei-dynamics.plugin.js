@@ -55,17 +55,18 @@ export default {
 
         if (command === 'trivia') {
             const existing = triviaGames.get(m.chat.id)
-            const question = existing || TRIVIA_PREGUNTAS[Math.floor(Math.random() * TRIVIA_PREGUNTAS.length)]
-            triviaGames.set(m.chat.id, question)
+            const question = existing?.question || TRIVIA_PREGUNTAS[Math.floor(Math.random() * TRIVIA_PREGUNTAS.length)]
+            const game = { question }
+            triviaGames.set(m.chat.id, game)
             setTimeout(() => {
-                if (triviaGames.get(m.chat.id) === question) triviaGames.delete(m.chat.id)
+                if (triviaGames.get(m.chat.id) === game) triviaGames.delete(m.chat.id)
             }, 30000)
             const options = question.o.map((option, index) => `${String.fromCharCode(65 + index)}. ${option}`)
             return m.reply(`🧠 *Trivia*\n${question.p}\n${options.join('\n')}\n\nResponde con *!a*, *!b*, *!c* o *!d* en los próximos 30 segundos.`)
         }
 
         if (['a', 'b', 'c', 'd'].includes(command)) {
-            const question = triviaGames.get(m.chat.id)
+            const question = triviaGames.get(m.chat.id)?.question
             if (!question) {
                 await m.react('error')
                 return m.reply('ⓘ No hay una trivia activa. Inicia una con `!trivia`.')

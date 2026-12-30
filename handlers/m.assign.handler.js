@@ -46,10 +46,10 @@ export default {
                 const isHumanMode = Boolean(global.config?.humanizer !== false && global.config?.human !== false)
 
                 if (isHumanMode) {
-                    await sock.sendPresenceUpdate('composing', m.chat.id)
+                    await sock.sendPresenceUpdate('composing', m.chat.id).catch(() => {})
                     const typingDelay = Math.min(textLength * 25, 2500) + Math.floor(Math.random() * 300)
                     await new Promise(resolve => setTimeout(resolve, typingDelay))
-                    await sock.sendPresenceUpdate('paused', m.chat.id)
+                    await sock.sendPresenceUpdate('paused', m.chat.id).catch(() => {})
                 }
 
                 if (!global.config?.alwaysOnline) {

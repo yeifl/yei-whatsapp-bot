@@ -1,7 +1,15 @@
 const COOLDOWN_MS = 5 * 60 * 1000
 const cooldowns = new Map()
 
-const getOwnerJid = (sock) => sock.user?.id?.replace(/:\d+@/, '@') || null
+const getOwnerJid = () => {
+    const owners = Object.entries(global.config?.userRoles || {})
+    const owner = owners.find(([, roles]) => roles?.root === true)
+        || owners.find(([, roles]) => roles?.owner === true)
+    if (!owner) return null
+    const id = String(owner[0])
+    if (/^\d+@(s\.whatsapp\.net|lid)$/.test(id)) return id
+    return /^\d{8,15}$/.test(id) ? `${id}@s.whatsapp.net` : null
+}
 
 export default {
     command: true, usePrefix: true,
@@ -10,7 +18,7 @@ export default {
     description: 'Envía reportes directamente al administrador, permitiendo adjuntar mensajes, imágenes, videos o archivos para facilitar la revisión de problemas.',
     usage: 'reportar ‹motivo›',
     script: async (m, { sock }) => {
-        const ownerJid = getOwnerJid(sock)
+        const ownerJid = getOwnerJid()
         if (!ownerJid) return m.reply('ⓘ No se pudo enviar el reporte.')
 
         const now = Date.now()

@@ -123,15 +123,28 @@ async function videoBufferToWebp(mediaBuffer, { seconds = 15, maxBytes = STICKER
             if (result.length <= maxBytes) break
         }
 
-        // Si por alguna razón el video fue imposible de animar (muy largo/raro), usar 1 frame estático
-        if (!result?.length) {
-            result = await imageBufferToWebp(mediaBuffer)
+        // Si no cabe el WebP animado, generar un único fotograma.
+        if (!result?.length || result.length > maxBytes) {
+            result = await runFfmpegBuffer([
+                '-i', 'pipe:0', '-frames:v', '1',
+                '-vf', 'scale=256:256:force_original_aspect_ratio=decrease,pad=256:256:(ow-iw)/2:(oh-ih)/2:color=#00000000',
+                '-c:v', 'libwebp', '-q:v', '35', '-f', 'webp', 'pipe:1'
+            ], mediaBuffer)
+            if (!result.length || result.length > maxBytes) {
+                throw new Error('No se pudo generar un sticker dentro del tamaño máximo.')
+            }
         }
 
         return result
     } catch (error) {
         console.warn('[mediaConverter] Falló WebP animado, usando fotograma estático:', error.message)
-        return await imageBufferToWebp(mediaBuffer)
+        const frame = await runFfmpegBuffer([
+            '-i', 'pipe:0', '-frames:v', '1',
+            '-vf', 'scale=256:256:force_original_aspect_ratio=decrease,pad=256:256:(ow-iw)/2:(oh-ih)/2:color=#00000000',
+            '-c:v', 'libwebp', '-q:v', '35', '-f', 'webp', 'pipe:1'
+        ], mediaBuffer)
+        if (!frame.length || frame.length > maxBytes) throw error
+        return frame
     } finally {
         fs.rmSync(dir, { recursive: true, force: true })
     }
@@ -175,7 +188,11 @@ async function writeExif(mediaBuffer, metadata = {}, isVideo = false) {
     const webpBuffer = isVideo
         ? await videoBufferToWebp(mediaBuffer, metadata)
         : await imageBufferToWebp(mediaBuffer)
-    return attachExifSafe(webpBuffer, metadata)
+    const result = await attachExifSafe(webpBuffer, metadata)
+    if (isVideo && result.length > (metadata.maxBytes ?? STICKER_MAX_BYTES)) {
+        throw new Error('El sticker final supera el tamaño máximo.')
+    }
+    return result
 }
 
 async function stickerWebp(stickerBuffer, metadata = {}) {
